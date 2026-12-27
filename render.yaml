@@ -1,0 +1,20 @@
+# The server on Render. It also serves the page until that has its own host.
+services:
+  - type: web
+    name: travel-tracker
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit   # checksPass once the GitHub checks are on
+    buildFilter:
+      paths: [backend/**, frontend/**, Dockerfile, render.yaml]
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY   # the publishable key, public by design
+        sync: false
+      - key: API_URL        # https://api.travel.ondrejkutil.com once that address exists
+        sync: false
+      - key: SITE_URLS      # pages on another address that may call this server
+        value: https://travel.ondrejkutil.com

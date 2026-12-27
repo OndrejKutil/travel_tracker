@@ -1,0 +1,178 @@
+"""The Claude connector and the server around it, with Supabase faked. Run in backend/: pytest"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import httpx
+import pytest
+from starlette.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app import auth, connector as travel, main, places  # noqa: E402
+from app.settings import Settings  # noqa: E402
+from mcp.client import Client  # noqa: E402
+
+ENV = Settings({"SUPABASE_URL": "https://ref.supabase.co", "SUPABASE_KEY": "anon-key", "API_URL": "https://api.example",
+                "SITE_URLS": "https://travel.example"})
+LISBON = {"country": "PT", "city": "Lisbon", "lat": 38.72, "lon": -9.14}
+
+
+async def call(name, args=None, answer=None, status=200):
+    sent: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer user-token"
+        sent.append((request.url.path.rsplit("/", 1)[1], json.loads(request.content)))
+        return httpx.Response(status, json=answer) if answer is not None else httpx.Response(204)
+
+    server = travel.build_server(ENV.supabase_url, ENV.supabase_key, token_for_tests="user-token",
+                                 transport=httpx.MockTransport(handler))
+    async with Client(server) as client:
+        result = await client.call_tool(name, args or {})
+    text = result.content[0].text
+    return result.is_error, (text if result.is_error else json.loads(text)), sent
+
+
+async def test_reading_separates_ideas_from_trips():
+    _, data, _ = await call("get_travels", answer=[{"id": 1, "idea": False}, {"id": 2, "idea": True}])
+    assert [t["id"] for t in data["trips"]] == [1] and [t["id"] for t in data["ideas"]] == [2]
+
+
+async def test_add_trip_sends_everything():
+    err, data, sent = await call("add_trip", {"name": "Lisbon", "start": "2026-05", "stops": [LISBON]},
+                                 answer={"trip_id": 7, "stop_ids": [1]})
+    assert not err and data["trip_id"] == 7
+    [(function, body)] = sent
+    assert function == "travel_add_trip"
+    assert body["p"]["start"] == "2026-05" and body["p"]["idea"] is False
+    assert body["p"]["stops"][0]["city"] == "Lisbon" and body["p"]["stops"][0]["arrived"] is None
+
+
+@pytest.mark.parametrize("args", [
+    {"name": "x", "stops": [], "start": "May 2026"},
+    {"name": "", "stops": []},
+    {"name": "x", "stops": [{"country": "Portugal"}]},
+    {"name": "x", "stops": [{**LISBON, "lat": 99}]},
+    {"name": "x", "stops": [{**LISBON, "kind": "castle"}]},
+    {"name": "x", "stops": [{**LISBON, "arrived_by": "camel"}]},
+    {"name": "x", "stops": [], "people": [""]},
+])
+async def test_bad_input_never_reaches_the_database(args):
+    err, _, sent = await call("add_trip", args, answer={})
+    assert err and sent == []
+
+
+async def test_a_peak_and_who_came_along():
+    peak = {"country": "SI", "city": "Triglav", "lat": 46.38, "lon": 13.84, "kind": "peak", "elevation": 2864,
+            "arrived_by": "foot", "favourite": True, "area": "Bohinj"}
+    err, _, sent = await call("add_trip", {"name": "Alps", "stops": [peak, LISBON], "people": ["Eva"]}, answer={"trip_id": 1})
+    p = sent[0][1]["p"]
+    assert not err and p["people"] == ["Eva"] and p["stops"][0].items() >= peak.items()
+    assert p["stops"][1]["kind"] == "city" and p["stops"][1]["favourite"] is False
+    _, _, sent = await call("update_stop", {"stop_id": 4, "favourite": False, "clear": ["arrived_by"]})
+    assert sent[0][1]["p"] == {"favourite": False, "arrived_by": None}
+    _, _, sent = await call("update_trip", {"trip_id": 3, "people": ["Eva", "Tom"]})
+    assert sent[0][1]["p"] == {"people": ["Eva", "Tom"]}
+
+
+async def test_update_changes_only_what_was_given():
+    _, _, sent = await call("update_trip", {"trip_id": 3, "idea": False, "start": "2027-07", "clear": ["timing"]})
+    assert sent == [("travel_update_trip", {"p_id": 3, "p": {"idea": False, "start": "2027-07", "timing": None}})]
+    _, _, sent = await call("update_stop", {"stop_id": 4, "position": 2})
+    assert sent == [("travel_update_stop", {"p_id": 4, "p": {"position": 2}})]
+
+
+@pytest.mark.parametrize("name,args", [
+    ("update_trip", {"trip_id": 3}), ("update_trip", {"trip_id": 3, "clear": ["name"]}),
+    ("delete", {}), ("add_stops", {"trip_id": 1, "stops": []})])
+async def test_pointless_calls_are_refused(name, args):
+    err, _, sent = await call(name, args)
+    assert err and sent == []
+
+
+async def test_delete_and_restore():
+    _, _, sent = await call("delete", {"trip_ids": [1]}, answer={"trips": 1, "stops": 0})
+    assert sent == [("travel_set_deleted", {"p_trips": [1], "p_stops": [], "p_deleted": True})]
+    _, data, sent = await call("restore", {"trip_ids": [1]}, answer={"trips": 1, "stops": 0})
+    assert sent[0][1]["p_deleted"] is False and data["restored"]["trips"] == 1
+
+
+async def test_errors_say_what_happened():
+    err, text, _ = await call("add_stops", {"trip_id": 9, "stops": [LISBON]},
+                              answer={"message": "There is no trip 9"}, status=400)
+    assert err and "There is no trip 9" in text
+    err, text, _ = await call("get_travels", answer={"message": "JWT expired"}, status=401)
+    assert err and "Reconnect" in text
+
+
+async def test_only_reading_is_marked_read_only():
+    async with Client(travel.build_server("https://x", "k", token_for_tests="t")) as client:
+        tools = (await client.list_tools()).tools
+    assert {t.name for t in tools if t.annotations.read_only_hint} == {"get_travels", "get_plan"}
+    assert {t.name for t in tools if t.annotations.destructive_hint} == {
+        "update_trip", "update_stop", "delete", "save_plan_items", "arrange_day", "save_stay", "save_transport", "delete_from_plan",
+        "update_list_item", "write_diary"}
+
+
+async def test_planning_sends_only_what_was_given():
+    _, _, sent = await call("save_plan_items", {"trip_id": 3, "items": [{"title": "Museum", "day": "2027-04-18", "at": "10:00"}, {"id": 8, "physical": False}]}, answer=5)
+    assert [b["p"] for _, b in sent] == [{"title": "Museum", "day": "2027-04-18", "at": "10:00"}, {"id": 8, "physical": False}]
+    _, _, sent = await call("save_stay", {"trip_id": 3, "name": "Hut", "check_in": "2027-04-18", "check_out": "2027-04-19"}, answer=5)
+    assert sent[0][1]["p"] == {"name": "Hut", "check_in": "2027-04-18", "check_out": "2027-04-19", "status": "option"}
+    _, _, sent = await call("save_transport", {"trip_id": 3, "id": 4, "leaves_at": "07:05", "clear": ["price"]}, answer=4)
+    assert sent[0][1]["p"] == {"id": 4, "leaves_at": "07:05", "price": None}
+    _, _, sent = await call("update_trip", {"trip_id": 3, "verdict": "yes", "months": [5, 9]})
+    assert sent[0][1]["p"] == {"verdict": "yes", "months": [5, 9]}
+
+
+@pytest.mark.parametrize("name,args", [
+    ("save_plan_items", {"trip_id": 3, "items": [{"day": "2027-04-18"}]}), ("save_stay", {"trip_id": 3, "name": "Hut"}),
+    ("save_transport", {"trip_id": 3, "way": "plane"}), ("save_stay", {"trip_id": 3, "id": 1, "link": "javascript:1"}),
+    ("add_to_list", {"list_name": "todo", "titles": ["x"]}), ("update_list_item", {"id": 1}), ("save_stay", {"trip_id": 3, "id": 1, "clear": ["name"]})])
+async def test_half_given_plans_are_refused(name, args):
+    err, _, sent = await call(name, args, answer=1)
+    assert err and sent == []
+
+
+def signed(monkeypatch):
+    async def known(self, token):
+        return auth.AccessToken(token=token, client_id="c", scopes=[], subject="u") if token == "t" else None
+    monkeypatch.setattr(auth.Verifier, "verify_token", known)
+
+
+def test_the_connector_asks_for_sign_in(monkeypatch):
+    signed(monkeypatch)
+    ask = dict(json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers={"Accept": "application/json, text/event-stream"})
+    with TestClient(main.build(ENV), base_url="https://api.example") as client:
+        refused = client.post("/mcp", **ask)
+        assert refused.status_code == 401 and "/.well-known/oauth-protected-resource/mcp" in refused.headers["www-authenticate"]
+        meta = client.get("/.well-known/oauth-protected-resource/mcp").json()
+        assert meta["resource"] == "https://api.example/mcp" and meta["authorization_servers"] == ["https://ref.supabase.co/auth/v1"]
+        ask["headers"]["Authorization"] = "Bearer t"
+        assert "save_stay" in {t["name"] for t in client.post("/mcp", **ask).json()["result"]["tools"]}
+
+
+def test_search_needs_sign_in_and_only_the_site_may_ask(monkeypatch):
+    signed(monkeypatch)
+    with TestClient(main.build(ENV), base_url="https://api.example") as client:
+        assert client.get("/api/health").json() == {"ok": True}
+        for path in ("/api/places?q=koln", "/api/usual?lat=1&lon=1&day=2027-01-01", "/api/elevation?osm=N1", "/api/at?lat=1&lon=1"):
+            assert client.get(path).status_code == 401
+        found = client.get("/api/places?q=koln", headers={"Authorization": "Bearer t", "Origin": "https://travel.example"})
+        assert found.json()[0]["city"] == "Köln" or found.json()[0]["country"] == "DE"
+        assert found.headers["access-control-allow-origin"] == "https://travel.example"
+        assert "access-control-allow-origin" not in client.get("/api/health", headers={"Origin": "https://evil.example"}).headers
+
+
+def test_the_page_gets_its_settings(tmp_path):
+    (tmp_path / "index.html").write_text('<script type="application/json" id="config">{}</script>')
+    with TestClient(main.build(ENV, tmp_path), base_url="https://api.example") as client:
+        assert '"supabaseUrl": "https://ref.supabase.co"' in client.get("/").text
+        assert client.get("/oauth/consent").status_code == 200 and client.get("/../app/main.py").status_code == 404
+
+
+def test_folding():
+    assert places.fold("Łódź") == "lodz" and places.fold("Köln") == "koln"

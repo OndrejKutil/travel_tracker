@@ -1,0 +1,7 @@
+{
+  "name": "travel-tracker-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "db": "node db.test.mjs", "supabase": "node supabase.mjs", "e2e": "node run.mjs" },
+  "dependencies": { "@electric-sql/pglite": "^0.3.0", "playwright-core": "^1.66.1" }
+}

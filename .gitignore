@@ -1,0 +1,13 @@
+node_modules/
+dist/
+__pycache__/
+.venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+tests/shots/
+*.log
+# real trips never belong here
+travel-backup/
+*.backup.json
