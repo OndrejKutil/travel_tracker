@@ -11,7 +11,7 @@ React and TypeScript on the page, FastAPI on the server, Postgres with row-level
 
 ## Run it
 
-1. Create a [Supabase](https://supabase.com) project and run the files in `supabase/migrations/` in order, after adding your user (Authentication > Users) and, right after the first file: `insert into private.settings values ('owner_user_id', '<your user id>');`
+1. Create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations/` in order (or connect the repo under Integrations > GitHub), and add your user under Authentication > Users.
 2. Copy `.env.example` to `.env` and fill it in.
 3. `docker build -t travel . && docker run --env-file .env -p 8000:8000 travel`, then open http://localhost:8000
 
