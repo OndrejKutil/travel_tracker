@@ -17,7 +17,7 @@ services:
       - key: VITE_SUPABASE_KEY   # the publishable key: every visitor's browser gets it
         value: sb_publishable_mPiKVlTVAjHCa1_idb7E5w_pX_VjkAF
       - key: VITE_API_URL        # the server below
-        value: https://ondrejkutil-travel-api.onrender.com   # https://api.travel.ondrejkutil.com once DNS is set
+        value: https://api.travel.ondrejkutil.com
     routes:
       - type: rewrite
         source: /*
@@ -52,6 +52,6 @@ services:
       - key: SUPABASE_KEY
         value: sb_publishable_mPiKVlTVAjHCa1_idb7E5w_pX_VjkAF
       - key: API_URL     # this server's own public address
-        value: https://ondrejkutil-travel-api.onrender.com   # change together with VITE_API_URL
+        value: https://api.travel.ondrejkutil.com
       - key: SITE_URLS   # where the site lives, separated by commas
         value: https://travel.ondrejkutil.com,https://ondrejkutil-travel.onrender.com
