@@ -4,7 +4,7 @@ Page in `frontend/` (React, TypeScript, Vite), server in `backend/` (FastAPI, al
 
 ## Rules
 
-- **This repo is public.** Never commit real trips, names, addresses, project URLs or keys. Tests use the made-up trips in `tests/sample.json`.
+- **This repo is public.** Never commit real trips, names, addresses or secret keys. The public Supabase address and publishable key are only in `render.yaml`. Tests use the made-up trips in `tests/sample.json`.
 - The database is reached only through `public.travel_*` functions, which run with the caller's rights. A new table needs row-level security, no rights for `anon`, and a case in `tests/db.test.mjs` showing another account cannot reach it.
 - A change to the database is a new migration file. Never edit one that is applied.
 - Deleting marks rows (`deleted_at`) and the page offers Undo.

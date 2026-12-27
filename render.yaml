@@ -1,8 +1,9 @@
 # Both services on one Render account. The site is static: always up and uses no free hours.
+# Nothing in this file is secret. A fork needs its own Supabase project and addresses here.
 # The server is the only thing that uses the 750 free hours a month, so it can stay awake all the time.
 services:
   - type: web
-    name: travel-tracker
+    name: ondrejkutil-travel
     runtime: static
     buildCommand: cd frontend && npm ci --no-audit --no-fund && npm run build
     staticPublishPath: frontend/dist
@@ -11,11 +12,11 @@ services:
       paths: [frontend/**, render.yaml]
     envVars:
       - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_KEY   # the publishable key, public by design
-        sync: false
+        value: https://brlkjqqpktndtitsmnjz.supabase.co
+      - key: VITE_SUPABASE_KEY   # the publishable key: every visitor's browser gets it
+        value: sb_publishable_mPiKVlTVAjHCa1_idb7E5w_pX_VjkAF
       - key: VITE_API_URL        # the server below
-        sync: false
+        value: https://ondrejkutil-travel-api.onrender.com   # https://api.travel.ondrejkutil.com once DNS is set
     routes:
       - type: rewrite
         source: /*
@@ -23,7 +24,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; connect-src 'self' https://*.supabase.co https://*.onrender.com https://api.travel.ondrejkutil.com https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        value: "default-src 'self'; connect-src 'self' https://brlkjqqpktndtitsmnjz.supabase.co https://ondrejkutil-travel-api.onrender.com https://api.travel.ondrejkutil.com https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
       - path: /*
         name: Referrer-Policy
         value: no-referrer
@@ -35,7 +36,7 @@ services:
         value: public, max-age=31536000, immutable
 
   - type: web
-    name: travel-tracker-api
+    name: ondrejkutil-travel-api
     runtime: docker
     plan: free
     region: frankfurt
@@ -45,10 +46,10 @@ services:
       paths: [backend/**, Dockerfile, render.yaml]
     envVars:
       - key: SUPABASE_URL
-        sync: false
+        value: https://brlkjqqpktndtitsmnjz.supabase.co
       - key: SUPABASE_KEY
-        sync: false
+        value: sb_publishable_mPiKVlTVAjHCa1_idb7E5w_pX_VjkAF
       - key: API_URL     # this server's own public address
-        sync: false
+        value: https://ondrejkutil-travel-api.onrender.com   # change together with VITE_API_URL
       - key: SITE_URLS   # where the site lives, separated by commas
-        sync: false
+        value: https://travel.ondrejkutil.com,https://ondrejkutil-travel.onrender.com
