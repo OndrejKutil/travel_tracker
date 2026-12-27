@@ -1,0 +1,79 @@
+/* Map markers, drawn on a canvas. */
+import { C } from './style';
+
+function canvas(size: number) {
+  const c = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  return c.getContext('2d')!;
+}
+
+export function marker(shape: 'city' | 'peak', fill: string, stroke: string) {
+  const x = canvas(44);
+  x.beginPath();
+  if (shape === 'peak') {
+    x.moveTo(22, 7);
+    x.lineTo(38, 35);
+    x.lineTo(6, 35);
+    x.closePath();
+  } else x.arc(22, 22, 10, 0, 7);
+  x.lineJoin = 'round';
+  x.lineWidth = 4;
+  x.fillStyle = fill;
+  x.strokeStyle = stroke;
+  x.fill();
+  x.stroke();
+  return x.getImageData(0, 0, 44, 44);
+}
+
+export function house() {
+  const x = canvas(56);
+  x.beginPath();
+  x.arc(28, 28, 24, 0, 7);
+  x.fillStyle = C.ink;
+  x.strokeStyle = C.sea;
+  x.lineWidth = 4;
+  x.fill();
+  x.stroke();
+  x.beginPath();
+  const corners = [
+    [28, 14],
+    [42, 27],
+    [38, 27],
+    [38, 40],
+    [31, 40],
+    [31, 32],
+    [25, 32],
+    [25, 40],
+    [18, 40],
+    [18, 27],
+    [14, 27],
+  ];
+  for (const [a, b] of corners) x.lineTo(a, b);
+  x.closePath();
+  x.lineJoin = 'round';
+  x.lineWidth = 2;
+  x.fillStyle = x.strokeStyle = C.sea;
+  x.fill();
+  x.stroke();
+  return x.getImageData(0, 0, 56, 56);
+}
+
+/** Pins of a plan: a disc for a number or a letter, one with a bed, and a small dot. */
+export function pin(tone: 'num' | 'bed' | 'opt' | 'dot') {
+  const x = canvas(68);
+  x.beginPath();
+  x.arc(34, 34, tone === 'dot' ? 15 : 29, 0, 7);
+  x.fillStyle = tone === 'num' || tone === 'dot' ? C.wish : C.ink;
+  x.strokeStyle = C.sea;
+  x.lineWidth = 5;
+  x.fill();
+  x.stroke();
+  if (tone === 'bed') {
+    x.translate(12, 12);
+    x.scale(2.2, 2.2);
+    x.strokeStyle = '#1a222c';
+    x.lineWidth = 1.8;
+    x.lineCap = x.lineJoin = 'round';
+    x.stroke(new Path2D('M3 16V5M3 13h14v3M17 13v-1a3 3 0 0 0-3-3H8.500v4'));
+  }
+  return x.getImageData(0, 0, 68, 68);
+}

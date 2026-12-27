@@ -1,0 +1,26 @@
+// How every test starts Chrome. CHROME_PATH points elsewhere when it is not installed the usual way.
+import { chromium } from 'playwright-core';
+
+export const launch = (more = {}) =>
+  chromium.launch({
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+    headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    ...more,
+  });
+
+export const signIn = async (p, email = 'a@b.c', password = 'demo') => {
+  if (!(await p.isVisible('#email'))) await p.evaluate(() => { location.hash = 'signin'; });
+  await p.fill('#email', email);
+  await p.fill('#pass', password);
+  await p.click('form .btn');
+  await p.waitForSelector('#head nav a[aria-current]');
+};
+
+// A map tile or font host on the internet that did not answer: not the page's fault. Our own servers are local,
+// so anything wrong with those still counts. The browser reports it itself, or the map does, naming the address.
+export const outside = m => {
+  const named = /AJAXError: Failed to fetch \(0\): (\S+)/.exec(m.text());
+  if (!named && !/net::ERR_/.test(m.text())) return false;
+  return !/\/\/(localhost|127\.0\.0\.1)[:/]/.test(named ? named[1] : m.location().url);
+};

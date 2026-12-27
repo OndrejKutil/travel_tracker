@@ -15,7 +15,7 @@ React and TypeScript on the page, FastAPI on the server, Postgres with row-level
 2. Copy `.env.example` to `.env` and fill it in.
 3. `cd frontend && npm ci && npm run build`, then `cd backend && pip install -r requirements.txt` and, with the values of `.env` in the environment, `uvicorn app.main:app`. Open http://localhost:8000: the server also serves the built page.
 
-On Render, `render.yaml` describes the two services: the page as a static site and the server. New accounts confirm their email, so Supabase needs an SMTP service (Authentication > Emails) before strangers can sign up.
+On Render, `render.yaml` describes the two services: the page as a static site and the server. Sign-up works without email confirmation if "Confirm email" is off in Supabase; password resets for other people need an SMTP service (Authentication > Emails).
 
 To connect Claude, turn on the OAuth server in Supabase (Authentication > OAuth Server) with the path `/oauth/consent` and dynamic client registration, set the Site URL to the page's address, and add `https://<server>/mcp` as a custom connector.
 

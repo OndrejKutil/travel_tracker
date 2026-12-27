@@ -1,0 +1,61 @@
+/* Which screen is on, and what it puts where. */
+import { load, render } from '../lib/app';
+import { signedIn } from '../lib/api';
+import { state } from '../lib/state';
+import { connectClaudePage } from './ConnectClaude';
+import { homePage } from './Home';
+import { countryPage, ideasPage, regionPage, tripsPage } from './Lists';
+import { placesPage } from './Places';
+import { profilePage } from './Profile';
+import { NewPasswordPage } from './SignIn';
+import { editPage } from './trip/TripForm';
+import { tripPage } from './trip/TripPage';
+import type { Page } from './types';
+
+const loading = (): Page => ({ top: <h1 className="loading">Loading your trips</h1> });
+
+const failed = (): Page => ({
+  top: (
+    <>
+      <h1>Can't load your trips</h1>
+      <p className="lead">{`The database didn't answer (${state.stale!.why}).`}</p>
+      <button
+        className="link"
+        onClick={() => {
+          state.stale = null;
+          render();
+          void load();
+        }}
+      >
+        Try again
+      </button>
+    </>
+  ),
+});
+
+const VIEWS = {
+  home: homePage,
+  trips: tripsPage,
+  places: placesPage,
+  ideas: ideasPage,
+  country: countryPage,
+  region: regionPage,
+  trip: tripPage,
+  edit: () => (state.form ? editPage(state.form) : homePage()),
+  profile: profilePage,
+  claude: connectClaudePage,
+};
+
+export type Screen = Page & { key: string };
+
+/** Null for a visitor who is not signed in: App.tsx says what they get. */
+export function currentPage(): Screen | null {
+  if (state.recovery) return { key: 'password', top: <NewPasswordPage /> };
+  if (state.trips) {
+    const { name, id, sub } = state.view;
+    return { key: `${name}/${id ?? ''}/${sub ?? ''}`, ...VIEWS[name]() };
+  }
+  if (!signedIn()) return null;
+  if (state.stale) return { key: 'failed', ...failed() };
+  return { key: 'loading', ...loading() };
+}

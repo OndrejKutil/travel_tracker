@@ -20,11 +20,11 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 |---|---|---|
 | 1 | Own repo, separate from insis_tools, with tests on made-up trips | done |
 | 2 | Every trip belongs to a user | done |
-| 3 | Login, password reset, profile, delete account | in progress |
-| 4 | Page in React, same design | in progress |
-| 5 | Landing page, sign-up, how to connect Claude | in progress |
+| 3 | Login, password reset, profile, delete account | done |
+| 4 | Page in React, same design | done |
+| 5 | Landing page, sign-up, how to connect Claude | done |
 | 6 | Page and server on Render, watched by Uptime Kuma | next |
-| 7 | Own domains; emails from an own address, so anyone can sign up | needs the owner: DNS and an email service |
+| 7 | Own domains; emails from an own address, so anyone can reset a password | needs the owner: DNS and an email service |
 
 ## Features
 
@@ -39,6 +39,6 @@ Later: photos, mobile app (Capacitor, like the budgeting dashboard), offline, ba
 
 ## Decided
 
-- Anyone can create an account. Email addresses are confirmed first.
+- Anyone can create an account. Email addresses are not confirmed.
 - Prices are per person. Deleting marks rows, so it can be undone.
 - Dates are as precise as known: a year, a month or a day.

@@ -1,0 +1,29 @@
+/* The landing page and the connector guide. */
+.hero { padding-top: 28px; }
+.hero h1 { max-width: 14ch; font-size: clamp(2.5rem, 6vw, 4.25rem); line-height: 1.05; letter-spacing: -.03em; }
+.hero .lead { max-width: 46ch; margin-top: 18px; font-size: 1.25rem; text-wrap: pretty; }
+.hero .row { margin-top: 28px; }
+.shot { display: block; margin-top: 44px; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); }
+.landing section { padding-top: 64px; }
+.landing section > p, .guide section > p { max-width: 62ch; font-size: 1.0625rem; color: var(--muted); text-wrap: pretty; }
+.landing h2 { font-size: 2rem; letter-spacing: -.015em; text-wrap: balance; }
+.landing .last { padding-block: 88px 40px; }
+.landing .last .btn { margin-top: 24px; }
+.asks { max-width: 62ch; margin-top: 20px; }
+.asks li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 1.125rem; }
+.guide section { max-width: 720px; padding-top: 36px; }
+.guide section > p { margin-top: 14px; }
+.guide .steps { max-width: 62ch; }
+.guide .steps li { padding: 5px 0; }
+.guide .steps .address { margin: 10px 0 6px; }
+.guide .asks { margin-top: 0; }
+@media (max-width: 700px) {
+  .landing section { padding-top: 48px; }
+  .landing .last { padding-block: 60px 24px; }
+}
+#head .in, #head .up { white-space: nowrap; }
+#head .in { padding: 0 14px; color: var(--ink); font-weight: 500; text-decoration: none; }
+#head .in:hover { color: var(--blue); }
+@media (max-width: 420px) { .signed-out #head { gap: 8px 12px; } }
+@media (max-width: 350px) { #head .up { display: none; } }

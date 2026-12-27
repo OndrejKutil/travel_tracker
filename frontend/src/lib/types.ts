@@ -1,0 +1,160 @@
+/* What the database hands over (public.travel_* functions) and what the page works with. */
+
+export type Kind = 'city' | 'peak' | 'nature' | 'sight' | 'food' | 'stay' | 'other';
+export type Way = 'plane' | 'train' | 'bus' | 'car' | 'boat' | 'bike' | 'foot';
+
+export interface Point {
+  lat: number;
+  lon: number;
+}
+export interface MaybePoint {
+  lat?: number | null;
+  lon?: number | null;
+}
+
+export interface Stop {
+  id?: number;
+  country: string;
+  city: string | null;
+  lat: number | null;
+  lon: number | null;
+  kind: Kind;
+  area: string;
+  elevation: number | null;
+  arrived_by: Way | null;
+  favourite: boolean;
+  arrived: string | null;
+  left: string | null;
+  notes: string;
+  /** Only while a new stop is in the form: lets the server look up a peak's height. */
+  osm?: string | null;
+}
+
+export interface TripFields {
+  name: string;
+  /** 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD', as precise as known. */
+  start: string | null;
+  end: string | null;
+  notes: string;
+  idea: boolean;
+  timing: string;
+  people: string[];
+  cost: number | null;
+  currency: string;
+  rating: number | null;
+  stops: Stop[];
+}
+
+export interface Trip extends TripFields {
+  id: number;
+}
+
+export interface Draft extends TripFields {
+  quick?: boolean;
+  dirty?: boolean;
+}
+
+export interface Home extends Point {
+  name: string;
+  country: string;
+}
+
+export interface Item {
+  id: number;
+  day: string | null;
+  position: number;
+  title: string;
+  kind: Kind;
+  country: string | null;
+  area: string;
+  lat: number | null;
+  lon: number | null;
+  elevation: number | null;
+  at: string | null;
+  notes: string;
+  with_people: boolean;
+  physical: boolean;
+}
+
+export interface Stay {
+  id: number;
+  name: string;
+  status: 'booked' | 'chosen' | 'option';
+  check_in: string;
+  check_out: string;
+  check_in_at: string | null;
+  place: string;
+  lat: number | null;
+  lon: number | null;
+  price: number | null;
+  currency: string;
+  cancel_by: string | null;
+  link: string;
+  notes: string;
+}
+
+export interface Transport {
+  id: number;
+  position: number;
+  way: Exclude<Way, 'bike' | 'foot'>;
+  status: 'booked' | 'open' | 'none';
+  from_name: string;
+  from_lat: number | null;
+  from_lon: number | null;
+  to_name: string;
+  to_lat: number | null;
+  to_lon: number | null;
+  leaves_on: string;
+  leaves_at: string | null;
+  arrives_on: string | null;
+  arrives_at: string | null;
+  price: number | null;
+  currency: string;
+  number: string;
+  baggage: string;
+  seat: string;
+  terminal: string;
+  code: string;
+  link: string;
+  notes: string;
+}
+
+export interface Plan {
+  items: Item[];
+  stays: Stay[];
+  transport: Transport[];
+}
+export type PlanRow = Plan & { trip: number };
+
+/** A to-do or packing row; without a trip it belongs to the user's own packing list. */
+export interface ListItem {
+  id: number;
+  trip: number | null;
+  list: 'todo' | 'packing';
+  title: string;
+  done: boolean;
+  due: string | null;
+}
+
+export interface Profile {
+  name: string;
+  currency: string;
+}
+
+/** An answer of the place search, or a spot selected on the map. */
+export interface Place {
+  city: string | null;
+  country: string | null;
+  country_name?: string;
+  lat: number | null;
+  lon: number | null;
+  kind?: Kind | 'home';
+  what?: string;
+  area?: string;
+  elevation?: number | null;
+  osm?: string | null;
+  notes?: string;
+  exact?: boolean;
+  /** "Add as typed": a name without a place on the map. */
+  own?: boolean;
+}

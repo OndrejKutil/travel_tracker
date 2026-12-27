@@ -1,16 +1,19 @@
 // Stands in for Supabase when testing the page: node supabase.mjs PORT. Sign in as a@b.c or other@b.c, password "demo".
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { database, rpc, sample, OWNER, OTHER } from './database.mjs';
 
 const db = await database(); await sample(db);
 const users = [OWNER, OTHER], session = u => ({ access_token: `token-${u.id}`, refresh_token: `refresh-${u.id}`, expires_in: 3600, token_type: 'bearer', user: u });
 const by = (prefix, token = '') => users.find(u => token === prefix + u.id);
-let fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
+const mails = [], waiting = new Set(); // the mails it would have sent; addresses not confirmed yet
+let confirming = false, fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
 
 async function answer(path, q, method, body, token) {
   const me = by('token-', token);
   if (path === '/auth/v1/token') {
     const u = q.get('grant_type') === 'refresh_token' ? by('refresh-', body.refresh_token) : users.find(u => u.email === body.email && passwords[u.email] === body.password);
+    if (u && waiting.has(u.email)) return [400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' }];
     return u ? [200, session(u)] : [400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
   }
   if (path === '/auth/v1/user') {
@@ -19,7 +22,29 @@ async function answer(path, q, method, body, token) {
     return [200, me];
   }
   if (path === '/auth/v1/recover' || path === '/auth/v1/logout') return [200, {}];
-  if (path === '/auth/v1/signup') return [422, { error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' }];
+  if (path === '/auth/v1/signup') {
+    if ((body.password || '').length < 8) return [422, { error_code: 'weak_password', msg: 'Password should be at least 8 characters.' }];
+    // Confirmation is off, as in the real project: a session at once, and a taken address is refused.
+    if (users.some(u => u.email === body.email)) return [422, { error_code: 'user_already_exists', msg: 'User already registered' }];
+    const u = { id: randomUUID(), email: body.email };
+    await db.query('insert into auth.users values ($1, $2)', [u.id, u.email]);
+    users.push(u); passwords[u.email] = body.password;
+    if (!confirming) return [200, session(u)];
+    waiting.add(u.email);
+    mails.push({ type: 'signup', email: u.email, redirect: q.get('redirect_to') });
+    return [200, { id: u.id, email: u.email }];
+  }
+  if (path === '/auth/v1/resend') {
+    if (waiting.has(body.email)) mails.push({ type: body.type, email: body.email, redirect: q.get('redirect_to') });
+    return [200, {}];
+  }
+  // For the tests: the mails so far, and following the link in one.
+  if (path === '/rest/v1/rpc/test_mails') return [200, mails];
+  if (path === '/rest/v1/rpc/test_confirmation') { confirming = body.on; return [200, null]; }
+  if (path === '/rest/v1/rpc/test_confirm') {
+    waiting.delete(body.email);
+    return [200, session(users.find(u => u.email === body.email))];
+  }
   const name = path.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
   if (name === 'test_fail') { fail = body.on; return [200, null]; }
   if (!name) return [404, { message: path }];
