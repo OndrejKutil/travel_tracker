@@ -23,7 +23,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 3 | Login, password reset, profile, delete account | done |
 | 4 | Page in React, same design | done |
 | 5 | Landing page, sign-up, how to connect Claude | done |
-| 6 | Page and server on Render, watched by Uptime Kuma | next |
+| 6 | Page and server on Render, watched by Uptime Kuma | done |
 | 7 | Own domains; emails from an own address, so anyone can reset a password | needs the owner: DNS and an email service |
 
 ## Features
