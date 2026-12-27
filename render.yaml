@@ -1,20 +1,54 @@
-# The server on Render. It also serves the page until that has its own host.
+# Both services on one Render account. The site is static: always up and uses no free hours.
+# The server is the only thing that uses the 750 free hours a month, so it can stay awake all the time.
 services:
   - type: web
     name: travel-tracker
+    runtime: static
+    buildCommand: cd frontend && npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: frontend/dist
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [frontend/**, render.yaml]
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_KEY   # the publishable key, public by design
+        sync: false
+      - key: VITE_API_URL        # the server below
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; connect-src 'self' https://*.supabase.co https://*.onrender.com https://api.travel.ondrejkutil.com https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+
+  - type: web
+    name: travel-tracker-api
     runtime: docker
     plan: free
     region: frankfurt
     healthCheckPath: /api/health
-    autoDeployTrigger: commit   # checksPass once the GitHub checks are on
+    autoDeployTrigger: checksPass
     buildFilter:
-      paths: [backend/**, frontend/**, Dockerfile, render.yaml]
+      paths: [backend/**, Dockerfile, render.yaml]
     envVars:
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_KEY   # the publishable key, public by design
+      - key: SUPABASE_KEY
         sync: false
-      - key: API_URL        # https://api.travel.ondrejkutil.com once that address exists
+      - key: API_URL     # this server's own public address
         sync: false
-      - key: SITE_URLS      # pages on another address that may call this server
-        value: https://travel.ondrejkutil.com
+      - key: SITE_URLS   # where the site lives, separated by commas
+        sync: false

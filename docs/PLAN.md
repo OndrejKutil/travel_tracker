@@ -11,8 +11,8 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 ```
 
 - **Page:** `travel.ondrejkutil.com`. Static, so it opens at once even when the server sleeps.
-- **Server:** `api.travel.ondrejkutil.com`. Free on Render, sleeps when idle, so the first search or Claude question can take up to a minute.
-- **Until the page has its own host**, the server serves it too, so one service is enough.
+- **Server:** `api.travel.ondrejkutil.com`. Free on Render. It is the only service using the free hours, and Uptime Kuma calls it every 5 minutes, so it stays awake.
+- For tests and local use, the server also serves the built page.
 
 ## Steps
 
@@ -22,8 +22,9 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 2 | Every trip belongs to a user | done |
 | 3 | Login, password reset, profile, delete account | in progress |
 | 4 | Page in React, same design | in progress |
-| 5 | Server on Render, watched by Uptime Kuma | next |
-| 6 | Page on its own host, own domains | needs the owner: a Render account and DNS |
+| 5 | Landing page, sign-up, how to connect Claude | in progress |
+| 6 | Page and server on Render, watched by Uptime Kuma | next |
+| 7 | Own domains; emails from an own address, so anyone can sign up | needs the owner: DNS and an email service |
 
 ## Features
 
@@ -38,6 +39,6 @@ Later: photos, mobile app (Capacitor, like the budgeting dashboard), offline, ba
 
 ## Decided
 
-- Sign-up is closed for now. The database is ready for more people; opening it is a switch in Supabase.
+- Anyone can create an account. Email addresses are confirmed first.
 - Prices are per person. Deleting marks rows, so it can be undone.
 - Dates are as precise as known: a year, a month or a day.
