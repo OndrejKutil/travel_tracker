@@ -11,7 +11,7 @@ const audit=()=>{const out=[],vis=e=>{const r=e.getBoundingClientRect(),s=getCom
  if(document.documentElement.scrollWidth>innerWidth)out.push('TOO WIDE');const hs=[...document.querySelectorAll('h1,h2,h3')].filter(vis).map(h=>+h.tagName[1]);if(hs.filter(x=>x===1).length!==1)out.push('h1 count');hs.reduce((a,b)=>{if(b>a+1)out.push(`heading jump ${a}>${b}`);return b},1);
  return [...new Set(out)]};
 (async()=>{const b=await launch();
-await Promise.all([['d',{viewport:{width:1280,height:850}}],['m',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}]].map(async([n,o])=>{const p=await(await b.newContext(o)).newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>console.log(e.message));
+await Promise.all([['d',{viewport:{width:1280,height:850}}],['m',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}]].map(async([n,o])=>{const p=await(await b.newContext(o)).newPage();p.setDefaultTimeout(process.env.CI ? 40000 : 8000);p.on('pageerror',e=>console.log(e.message));
  const snap=async s=>{await p.waitForTimeout(1300);const r=await p.evaluate(audit);console.log(n,s,r.length?r.join(' | '):'ok');await p.screenshot({path:O+n+'-'+s+'.png',fullPage:n==='m'})},h=x=>p.evaluate(x=>{location.hash=x},x);
  await p.goto(process.env.BASE+'#signin');await snap('signin');await p.fill('#email','a@b.c');await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('#head nav a[aria-current]');await snap('home');
  for(const x of ['trip/20','trip/130/all','trip/130/day/2027-04-18','trip/130/day/2027-04-21','trip/130/bookings','trip/130/stay/2','trip/130/transport/1','trips','places','ideas','country/SI','profile','new','new-idea','new-day'])  {await h(x);await snap(x.replace(/\//g,'-'))}

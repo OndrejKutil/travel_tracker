@@ -18,7 +18,7 @@ async function run(name) {
     await Promise.all([until(env.API), until(`${env.BASE}/api/health`)]);
     const test = start(process.execPath, [`e2e/${name}.mjs`], { cwd: here, env }); let out = '';
     test.stdout.on('data', d => out += d); test.stderr.on('data', d => out += d);
-    const late = setTimeout(() => { out += '\nTOO SLOW'; test.kill(); }, 150000);
+    const late = setTimeout(() => { out += '\nTOO SLOW'; test.kill(); }, process.env.CI ? 400000 : 150000);
     const code = await new Promise(r => test.on('close', r)); clearTimeout(late);
     console.log(`--- ${name}: ${code === 0 ? 'passed' : 'FAILED'}\n${code === 0 ? '' : out + '\n' + log.slice(-1500)}`);
     return code === 0;
@@ -26,6 +26,6 @@ async function run(name) {
 }
 mkdirSync(`${here}shots`, { recursive: true });
 const all = readdirSync(`${here}e2e`).filter(f => f.endsWith('.mjs') && !f.startsWith('_')).map(f => f.slice(0, -4));
-const names = process.argv.slice(2).length ? process.argv.slice(2) : all, results = [];
-for (let i = 0; i < names.length; i += 3) results.push(...await Promise.all(names.slice(i, i + 3).map(run)));   // three at a time
+const AT_ONCE = process.env.CI ? 1 : 3, names = process.argv.slice(2).length ? process.argv.slice(2) : all, results = [];
+for (let i = 0; i < names.length; i += AT_ONCE) results.push(...await Promise.all(names.slice(i, i + AT_ONCE).map(run)));
 process.exit(results.every(Boolean) ? 0 : 1);

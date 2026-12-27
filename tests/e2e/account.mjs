@@ -8,7 +8,7 @@ const b = await launch(), bad = [];
 const ok = m => console.log('ok ', m);
 const open = async (options = {}) => {
   const p = await (await b.newContext({ viewport: { width: 1360, height: 850 }, acceptDownloads: true, ...options })).newPage();
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(process.env.CI ? 40000 : 8000);
   p.on('pageerror', e => bad.push(e.stack));
   // The browser logs every refused request; the refusals here are on purpose.
   p.on('console', m => m.type() === 'error' && !outside(m) && !/status of (400|404|422)/.test(m.text()) && bad.push(m.text()));

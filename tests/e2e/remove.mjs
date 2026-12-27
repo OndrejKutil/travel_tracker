@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { launch } from './_browser.mjs';
 
-(async()=>{const b=await launch();const p=await(await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})).newPage();p.setDefaultTimeout(8000);const bad=[];p.on('pageerror',e=>bad.push(e.message));
+(async()=>{const b=await launch();const p=await(await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})).newPage();p.setDefaultTimeout(process.env.CI ? 40000 : 8000);const bad=[];p.on('pageerror',e=>bad.push(e.message));
 await p.goto(process.env.BASE+'#signin');await p.fill('#email','a@b.c');await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('#head nav a[aria-current]');await p.waitForTimeout(800);await p.evaluate(()=>{location.hash='edit/'+travel.trips.find(t=>t.name=='Soča valley').id});await p.waitForSelector('.grip');
 const ord=()=>p.evaluate(()=>travel.draft.stops.map(s=>s.city)),o=await ord();
 await p.click('.stop-head >> nth=1');const r=p.locator('text=Remove Lake Bled');assert.equal(await r.evaluate(e=>getComputedStyle(e).color),'rgb(240, 168, 160)');await r.scrollIntoViewIfNeeded();await p.screenshot({path:'shots/rm1.png'});

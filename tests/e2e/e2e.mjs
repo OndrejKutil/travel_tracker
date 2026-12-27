@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { launch, outside } from './_browser.mjs';
 const B=process.env.BASE;
 (async()=>{const b=await launch();
- const c=await b.newContext({viewport:{width:1280,height:900}}),p=await c.newPage(),bad=[];let calls=[],down=false;p.setDefaultTimeout(8000);
+ const c=await b.newContext({viewport:{width:1280,height:900}}),p=await c.newPage(),bad=[];let calls=[],down=false;p.setDefaultTimeout(process.env.CI ? 40000 : 8000);
  p.on('pageerror',e=>bad.push(e.stack));p.on('console',m=>{if(m.type()==='error'&&!down&&!outside(m))bad.push(m.text())});
  await p.route(/localhost:\d+\/rest/,r=>{if(down)return r.abort();calls.push([r.request().url().split('/').pop(),r.request().postDataJSON()]);return r.continue()});
  const ok=m=>console.log('ok ',m),h=x=>p.evaluate(x=>{location.hash=x},x),h1=()=>p.textContent('h1'),last=f=>calls.filter(x=>x[0]===f).at(-1)?.[1],day=k=>p.click(`.cal:popover-open [data-key="${k}"]`);

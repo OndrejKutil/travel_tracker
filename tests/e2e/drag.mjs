@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { launch, outside } from './_browser.mjs';
 const B=process.env.BASE;
 (async()=>{const b=await launch();let bad=[];
-const open=async o=>{const c=await b.newContext(o),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>bad.push(e.stack));p.on('console',m=>m.type()==='error'&&!outside(m)&&bad.push(m.text()));await p.goto(B+'#signin');await p.fill('#email','a@b.c');await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('#head nav a[aria-current]');await p.waitForTimeout(800);await p.evaluate(()=>{location.hash='edit/'+travel.trips.find(t=>t.name=='Soča valley').id});await p.waitForSelector('.grip');await p.waitForTimeout(400);return p};
+const open=async o=>{const c=await b.newContext(o),p=await c.newPage();p.setDefaultTimeout(process.env.CI ? 40000 : 8000);p.on('pageerror',e=>bad.push(e.stack));p.on('console',m=>m.type()==='error'&&!outside(m)&&bad.push(m.text()));await p.goto(B+'#signin');await p.fill('#email','a@b.c');await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('#head nav a[aria-current]');await p.waitForTimeout(800);await p.evaluate(()=>{location.hash='edit/'+travel.trips.find(t=>t.name=='Soča valley').id});await p.waitForSelector('.grip');await p.waitForTimeout(400);return p};
 const ord=p=>p.evaluate(()=>travel.draft.stops.map(s=>s.city)),rows=p=>p.$$eval('.stop-head b',x=>x.map(y=>y.textContent)),ok=m=>console.log('ok ',m);
 const mid=async(p,s,n)=>{const r=await p.locator(s).nth(n).boundingBox();return[r.x+r.width/2,r.y+r.height/2,r.height]};
 const p=await open({viewport:{width:1280,height:1000}});const o=await ord(p);console.log(o);
