@@ -1,14 +1,22 @@
 """Asks the free map and weather services politely: one request at a time, and remembers the answers."""
 
 import json
+import logging
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import OrderedDict
 
+logger = logging.getLogger("travel")
 AGENT = "travel-tracker/1.0 (+https://github.com/OndrejKutil/travel_tracker)"
 last_call, call_lock, answers = 0.0, threading.Lock(), OrderedDict()
+
+
+def failed(url: str, why: object) -> None:
+    """Which service and why, never what was looked for."""
+    logger.warning("%s did not answer: %s", urllib.parse.urlsplit(url).netloc, why)
 
 
 def ask(url: str, keep: bool = True):
@@ -30,8 +38,10 @@ def ask(url: str, keep: bool = True):
                     answers.popitem(last=False)
                 return answer
             except urllib.error.HTTPError as e:
+                failed(url, f"HTTP {e.code}")
                 if e.code not in (429, 503):
                     return None
-            except (OSError, ValueError):
+            except (OSError, ValueError) as e:
+                failed(url, getattr(e, "reason", None) or type(e).__name__)
                 return None
         return None
