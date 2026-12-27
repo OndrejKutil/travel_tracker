@@ -23,6 +23,10 @@ jobs:
         working-directory: backend
   page:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:   # every file in tests/e2e, spread over machines
+        tests: [e2e ui, nav remove, drag account, plan-book, plan-desk plan-phone]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,5 +36,5 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: npm ci && npm run build
         working-directory: frontend
-      - run: npm ci && node run.mjs
+      - run: npm ci && node run.mjs ${{ matrix.tests }}
         working-directory: tests
