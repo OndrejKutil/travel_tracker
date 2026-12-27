@@ -63,7 +63,7 @@ def build(settings: Settings, page: Path = PAGE) -> FastAPI:
     app.state.verifier = verifier
     app.add_middleware(GZipMiddleware, minimum_size=2000)
     if settings.site_urls:
-        app.add_middleware(CORSMiddleware, allow_origins=settings.site_urls, allow_methods=["GET"], allow_headers=["authorization"], max_age=86400)
+        app.add_middleware(CORSMiddleware, allow_origins=settings.site_urls, allow_methods=["GET", "POST"], allow_headers=["authorization", "content-type"], max_age=86400)
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -73,7 +73,7 @@ def build(settings: Settings, page: Path = PAGE) -> FastAPI:
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Content-Security-Policy"] = (
-            f"default-src 'self'; connect-src 'self' {settings.supabase_url} {TILES}; style-src 'self' 'unsafe-inline'; "
+            f"default-src 'self'; connect-src 'self' {settings.supabase_url} https://photon.komoot.io {TILES}; style-src 'self' 'unsafe-inline'; "
             "worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         return response
 

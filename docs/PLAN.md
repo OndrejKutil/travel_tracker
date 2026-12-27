@@ -7,7 +7,8 @@ One place to remember trips, plan the next one day by day, and decide where to g
 ```
 page (React, static files)  ── trips, with the user's token ──▶ Supabase (Postgres, row-level security, sign-in)
    │                                                                ▲
-   └── place search, weather ──▶ server (FastAPI) ── connector ─────┘ ◀── Claude (OAuth through Supabase)
+   ├── peaks, rivers, sights ──▶ Photon (OpenStreetMap)
+   └── cities, weather ──▶ server (FastAPI) ── connector ──────────┘ ◀── Claude (OAuth through Supabase)
 ```
 
 - **Page:** `travel.ondrejkutil.com`. Static, so it opens at once even when the server sleeps.

@@ -159,8 +159,11 @@ def test_search_needs_sign_in_and_only_the_site_may_ask(monkeypatch):
     signed(monkeypatch)
     with TestClient(main.build(ENV), base_url="https://api.example") as client:
         assert client.get("/api/health").json() == {"ok": True}
-        for path in ("/api/places?q=koln", "/api/usual?lat=1&lon=1&day=2027-01-01", "/api/elevation?osm=N1", "/api/at?lat=1&lon=1"):
+        for path in ("/api/places?q=koln", "/api/usual?lat=1&lon=1&day=2027-01-01", "/api/elevation?osm=N1"):
             assert client.get(path).status_code == 401
+        assert client.post("/api/places", json={"q": "x", "found": []}).status_code == 401
+        asks = {"Origin": "https://travel.example", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type"}
+        assert client.options("/api/places", headers=asks).status_code == 200
         found = client.get("/api/places?q=koln", headers={"Authorization": "Bearer t", "Origin": "https://travel.example"})
         assert found.json()[0]["city"] == "Köln" or found.json()[0]["country"] == "DE"
         assert found.headers["access-control-allow-origin"] == "https://travel.example"
@@ -172,6 +175,14 @@ def test_the_page_gets_its_settings(tmp_path):
     with TestClient(main.build(ENV, tmp_path), base_url="https://api.example") as client:
         assert '"supabaseUrl": "https://ref.supabase.co"' in client.get("/").text
         assert client.get("/oauth/consent").status_code == 200 and client.get("/../app/main.py").status_code == 404
+
+
+def test_what_photon_found_is_sorted_with_our_cities():
+    peak = {"properties": {"osm_type": "N", "osm_id": 1, "osm_key": "natural", "osm_value": "peak", "name": "Matterhorn", "countrycode": "CH", "city": "Zermatt"},
+            "geometry": {"coordinates": [7.6586, 45.9764]}}
+    found = places.places(places.Found(q="matterhorn", found=[{"nonsense": 1}, {"properties": None, "geometry": {}}, peak, peak]))
+    assert [(p["city"], p["kind"], p["country"], p["area"], p["osm"]) for p in found] == [("Matterhorn", "peak", "CH", "Zermatt", "N1")]
+    assert places.places(places.Found(q="vienna", found=[]))[0]["country"] == "AT"
 
 
 def test_folding():

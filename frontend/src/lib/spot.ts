@@ -2,6 +2,7 @@
 import { server } from './api';
 import { map } from './map';
 import { metres } from './format';
+import { placeAt } from './photon';
 import { state } from './state';
 import { update } from './store';
 import { countryName } from './trips';
@@ -34,7 +35,7 @@ export async function openCard(p: Place | null) {
   if (!p.area || !p.country)
     try {
       // Which valley or town this is in.
-      const more = await server<{ country?: string; area?: string }>(`/api/at?lat=${p.lat}&lon=${p.lon}`);
+      const more = await placeAt(p.lat!, p.lon!);
       if (state.spot !== p) return;
       p.country = more.country || p.country;
       if (!p.area && more.area !== p.city) p.area = more.area;

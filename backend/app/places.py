@@ -3,10 +3,10 @@
 import re
 import sqlite3
 import unicodedata
-import urllib.parse
 from pathlib import Path
 
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
 from .ask import ask
 
@@ -54,10 +54,7 @@ def place(name, country, lat, lon, *, kind="city", what="", area="", osm=None, e
             "kind": kind, "what": what or ("city" if name else "whole country"), "area": area, "osm": osm, "exact": exact, "big": big}
 
 
-# ---------- everything that is not a city: OpenStreetMap, through two free services ----------
-
-SKIP = ("highway", "office", "shop", "information", "landuse", "emergency")
-
+# ---------- everything that is not a city: OpenStreetMap, through Photon and Nominatim ----------
 
 def kind_of(key: str, value: str) -> str | None:
     if key == "place":
@@ -113,21 +110,29 @@ def same(a: dict, b: dict) -> bool:
 
 
 @router.get("/places")
-def places(q: str = "", more: bool = False, lat: float | None = None, lon: float | None = None):
-    """Places matching q. Cities and countries come from this machine at once; more=1 adds peaks,
-    rivers, sights and everything else from OpenStreetMap, preferring what is near lat/lon."""
-    q = q[:80].strip()
+def cities(q: str = ""):
+    """Countries and cities, from this machine, so at once."""
+    return local_places(q[:80].strip())
+
+
+class Found(BaseModel):
+    q: str = Field(max_length=200)
+    found: list[dict] = Field(max_length=50)
+
+
+@router.post("/places")
+def places(body: Found):
+    """What Photon found for q, sorted together with our own cities. The page asks Photon itself,
+    because it refuses connections from our hosting."""
+    q = body.q[:80].strip()
     local = local_places(q)
-    if not more or len(q) < 3:
-        return local
-    name, _, where = q.partition(",")
-    params = {"q": f"{name.strip()} {where.strip()}".strip(), "limit": 25, "lang": "en"}
-    if lat is not None and lon is not None:
-        params |= {"lat": round(lat, 1), "lon": round(lon, 1), "zoom": 7, "location_bias_scale": .4}
-    found = ask("https://photon.komoot.io/api/?" + urllib.parse.urlencode(params) + "".join(f"&osm_tag=!{k}" for k in SKIP))
+    name = q.partition(",")[0]
     out = [p for p in local if p["exact"] and (p["city"] is None or p["big"])]
-    for feature in (found or {}).get("features", []):
-        p = from_photon(feature, fold(name))
+    for feature in body.found:
+        try:
+            p = from_photon(feature, fold(name))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue   # not what Photon normally sends
         if p and not any(same(p, o) for o in out):
             out.append(p)
     out += [p for p in local if p not in out and not any(same(p, o) for o in out)]
@@ -151,12 +156,3 @@ def elevation(osm: str):
     text = str(((found or [{}])[0].get("extratags") or {}).get("ele", "")) if found else ""
     m = re.match(r"\s*(-?\d+)", text)
     return {"elevation": int(m[1]) if m and -500 < int(m[1]) < 9000 else None}
-
-
-@router.get("/at")
-def at(lat: float, lon: float):
-    """Which country and area a spot on the map is in."""
-    found = ask(f"https://photon.komoot.io/reverse?lat={lat:.4f}&lon={lon:.4f}&lang=en&radius=20&limit=1")
-    p = ((found or {}).get("features") or [{"properties": {}}])[0]["properties"]
-    code = (p.get("countrycode") or "").upper()
-    return {"country": code if code in COUNTRIES else None, "area": p.get("city") or p.get("county") or p.get("state") or ""}

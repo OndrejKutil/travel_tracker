@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { server } from '../lib/api';
+import { searchEverything } from '../lib/photon';
 import type { MaybePoint, Place } from '../lib/types';
 import { Icon } from './Icon';
 
@@ -79,8 +80,8 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
     };
     return results[0]?.exact ? [...results, own] : [own, ...results];
   }
-  const ask = (q: string, extra: string) =>
-    server<Place[]>(`/api/places?q=${encodeURIComponent(q)}${extra}`, AbortSignal.timeout(PATIENCE));
+  const cities = (q: string) =>
+    server<Place[]>(`/api/places?q=${encodeURIComponent(q)}`, AbortSignal.timeout(PATIENCE));
 
   function onInput() {
     const field = input.current!;
@@ -104,7 +105,7 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
       clearTimeout(timers.current.slow);
       setWaking(false);
     };
-    ask(q, '')
+    cities(q)
       .then(results => {
         answered();
         if (n === asked.current) setFound(withFree(results));
@@ -112,9 +113,8 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
       .catch(answered);
     if (q.length > 2)
       timers.current.more = setTimeout(async () => {
-        const c = near?.();
         try {
-          const results = await ask(q, `&more=1${c ? `&lat=${c.lat}&lon=${c.lon}` : ''}`);
+          const results = await searchEverything(q, near?.(), AbortSignal.timeout(PATIENCE));
           if (n === asked.current) setFound(withFree(results));
         } catch {
           /* what came first still works */

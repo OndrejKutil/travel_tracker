@@ -129,10 +129,15 @@ export async function signUp(email: string, password: string) {
 
 export const resendConfirmation = (email: string) => visitor('/resend', { type: 'signup', email });
 
-/** A GET to our own server, which only answers signed-in users. */
-export async function server<T>(path: string, signal?: AbortSignal): Promise<T> {
+/** Our own server, which only answers signed-in users. With a body it is a POST. */
+export async function server<T>(path: string, signal?: AbortSignal, body?: object): Promise<T> {
   const r = await withToken(token =>
-    fetch(`${CONFIG.apiUrl}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal }),
+    fetch(`${CONFIG.apiUrl}${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+      signal,
+    }),
   );
   return read<T>(r);
 }
