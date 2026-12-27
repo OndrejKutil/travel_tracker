@@ -1,11 +1,10 @@
-/* Trips, ideas, one country, one region. */
-import { IdeaList, NoIdeas } from '../components/IdeaList';
+/* Trips, one country, one region. */
 import { ScopePicker, YearPicker } from '../components/Pickers';
 import { TripTable } from '../components/TripTable';
 import { uniq } from '../lib/format';
 import { map } from '../lib/map';
 import { state } from '../lib/state';
-import { countryName, ideas, isLocal, regionName, regionVisits, shown, visits, wanted } from '../lib/trips';
+import { countryName, isLocal, regionName, regionVisits, shown, visits } from '../lib/trips';
 import type { Trip } from '../lib/types';
 import type { Page } from './types';
 
@@ -22,21 +21,6 @@ export function tripsPage(): Page {
       </div>
     ),
     body: list.length ? <TripTable trips={list} /> : <p className="muted">No trips yet.</p>,
-  };
-}
-
-export function ideasPage(): Page {
-  return {
-    top: (
-      <div className="row">
-        <h1>Ideas</h1>
-        <a className="btn" href="#new-idea">
-          Add an idea
-        </a>
-      </div>
-    ),
-    map: wanted().length > 0,
-    body: <section>{ideas().length ? <IdeaList ideas={ideas()} level="h2" /> : <NoIdeas />}</section>,
   };
 }
 

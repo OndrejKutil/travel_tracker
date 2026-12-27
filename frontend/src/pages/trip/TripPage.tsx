@@ -1,8 +1,10 @@
 import { greatest, pairs, sum } from 'd3-array';
 import { Fragment, type ReactNode } from 'react';
+import { Decision } from '../../components/IdeaList';
 import { Icon } from '../../components/Icon';
 import { Stars } from '../../components/Stars';
 import { far, km, metres, money, plural, range } from '../../lib/format';
+import { ideaWhen } from '../../lib/ideas';
 import { map } from '../../lib/map';
 import { planner } from '../../lib/planner/screen';
 import { state } from '../../lib/state';
@@ -26,13 +28,18 @@ function facts(t: Trip): [string, ReactNode][] {
     t.stops.filter(s => s.elevation != null),
     s => s.elevation!,
   );
-  const when = [ahead(t) && 'Planned', whenOf(t) || (t.idea ? 'No date yet' : 'No date'), n && plural(n, 'day')];
+  const when = [
+    ahead(t) && 'Planned',
+    (t.idea ? ideaWhen(t) : whenOf(t)) || (t.idea ? 'No date yet' : 'No date'),
+    n && plural(n, 'day'),
+  ];
   const all: [string, ReactNode][] = [
     ['When', when.filter(Boolean).join(', ')],
+    ['Length', t.idea && t.length_days && plural(t.length_days, 'day')],
     ['Rating', t.rating ? <Stars n={t.rating} /> : null],
     ['With', t.people?.join(', ')],
     [
-      'Cost',
+      t.idea ? 'Budget' : 'Cost',
       t.cost != null &&
         `${money(t.cost, t.currency)}${n && n > 1 ? `, about ${money(Math.round(t.cost / n), t.currency)} a day` : ''}`,
     ],
@@ -122,6 +129,11 @@ export function tripPage(): Page {
           ))}
         </dl>
         {t.notes && <p className="text">{t.notes}</p>}
+        {t.idea && (
+          <div style={{ marginTop: 18 }}>
+            <Decision trip={t} />
+          </div>
+        )}
         {t.idea && <StartPlanning key={`${t.id}-${state.dataVersion}`} trip={t} />}
         <div className="row" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
           <a className="pill" href={`#edit/${t.id}`}>

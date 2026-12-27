@@ -1,24 +1,54 @@
+import { decide, ideaSize, ideaWhen } from '../lib/ideas';
 import { listing } from '../lib/trips';
-import type { Trip } from '../lib/types';
+import type { Trip, Verdict } from '../lib/types';
 
-export function IdeaList({ ideas, level: Heading = 'h3' }: { ideas: Trip[]; level?: 'h2' | 'h3' }) {
+const ANSWERS: [Verdict, string][] = [
+  ['yes', 'Yes'],
+  ['later', 'Later'],
+  ['no', 'No'],
+];
+
+export function Decision({ trip }: { trip: Trip }) {
+  return (
+    <div className="seg decision" role="group" aria-label={`Do you want to go: ${trip.name}`}>
+      {ANSWERS.map(([key, text]) => (
+        <button
+          key={key}
+          type="button"
+          data-answer={key}
+          aria-pressed={trip.verdict === key}
+          onClick={() => void decide(trip, key)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface Props {
+  ideas: Trip[];
+  level?: 'h2' | 'h3';
+  /** With the yes, later and no buttons. */
+  decide?: boolean;
+}
+
+export function IdeaList({ ideas, level: Heading = 'h3', decide }: Props) {
   return (
     <ul className="ideas">
       {ideas.map(t => (
-        <li key={t.id}>
-          <Heading className="h3">{t.name}</Heading>
-          <p>
-            {listing(t)}
-            {t.timing && <br />}
-            {t.timing}
-          </p>
-          {t.notes && <p>{t.notes}</p>}
+        <li key={t.id} data-verdict={t.verdict || undefined}>
+          <Heading className="h3">
+            <a href={`#trip/${t.id}`}>{t.name}</a>
+          </Heading>
+          {ideaSize(t) && <p className="size">{ideaSize(t)}</p>}
+          {ideaWhen(t) && <p>{ideaWhen(t)}</p>}
+          <p>{listing(t)}</p>
+          {t.notes && <p className="note">{t.notes}</p>}
           <div className="row">
+            {decide && <Decision trip={t} />}
             <a className="link" href={`#plan/${t.id}`}>
               Plan this trip
-            </a>
-            <a className="link" href={`#trip/${t.id}`}>
-              Open
             </a>
           </div>
         </li>

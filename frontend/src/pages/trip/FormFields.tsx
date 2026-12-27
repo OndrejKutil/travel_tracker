@@ -2,7 +2,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { CurrencyMenu } from '../../components/Menu';
-import { amount, uniq } from '../../lib/format';
+import { amount, MONTHS, uniq } from '../../lib/format';
 import { changed } from '../../lib/draft';
 import { state } from '../../lib/state';
 import type { Draft } from '../../lib/types';
@@ -79,6 +79,59 @@ export function RatingField({ draft, hidden }: { draft: Draft; hidden: boolean }
         ))}
       </div>
     </div>
+  );
+}
+
+/** For an idea: how long it takes and which months are good. */
+export function IdeaFields({ draft }: { draft: Draft }) {
+  const [text, setText] = useState(String(draft.length_days ?? ''));
+  const months = draft.months || [];
+  return (
+    <>
+      <div>
+        <label htmlFor="length">How many days</label>
+        <input
+          className="field short"
+          id="length"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="7"
+          maxLength={3}
+          value={text}
+          onChange={e => {
+            const v = e.target.value.trim();
+            setText(e.target.value);
+            draft.length_days = v ? (/^[1-9]\d*$/.test(v) && +v <= 365 ? +v : NaN) : null;
+            e.target.removeAttribute('aria-invalid');
+            changed();
+          }}
+        />
+      </div>
+      <div role="group" aria-labelledby="months">
+        <span className="label" id="months">
+          Good months
+        </span>
+        <div className="good-months">
+          {MONTHS.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              className="chip"
+              aria-label={name}
+              aria-pressed={months.includes(i + 1)}
+              onClick={() => {
+                draft.months = months.includes(i + 1)
+                  ? months.filter(m => m !== i + 1)
+                  : [...months, i + 1].sort((a, b) => a - b);
+                changed();
+              }}
+            >
+              {name.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 

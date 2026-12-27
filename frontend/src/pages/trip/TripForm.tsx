@@ -11,7 +11,7 @@ import { update } from '../../lib/store';
 import { ahead, countryName, newStop, takenDays } from '../../lib/trips';
 import type { Draft } from '../../lib/types';
 import type { Page } from '../types';
-import { CostField, PeopleField, RatingField } from './FormFields';
+import { CostField, IdeaFields, PeopleField, RatingField } from './FormFields';
 import { StopList } from './StopList';
 
 function heading(draft: Draft, id: number | null) {
@@ -52,6 +52,10 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
       document.getElementById(field)?.focus();
     };
     if (!draft.name.trim() && !draft.stops.length) return fail('Add a place, or give it a name.', 'place');
+    if (Number.isNaN(draft.length_days)) {
+      document.getElementById('length')!.setAttribute('aria-invalid', 'true');
+      return fail('Write the number of days, from 1 to 365.', 'length');
+    }
     if (Number.isNaN(draft.cost)) {
       document.getElementById('cost')!.setAttribute('aria-invalid', 'true');
       return fail('Write the cost as a number, for example 12400.', 'cost');
@@ -105,10 +109,13 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
           </button>
         </div>
         {idea ? (
-          <div>
-            <label htmlFor="timing">When, roughly</label>
-            <input {...text('timing')} maxLength={200} placeholder="A week in summer" />
-          </div>
+          <>
+            <IdeaFields draft={draft} />
+            <div>
+              <label htmlFor="timing">More about when</label>
+              <input {...text('timing')} maxLength={200} placeholder="After the exams" />
+            </div>
+          </>
         ) : (
           <DateField
             key={draft.quick ? 'day' : 'days'}

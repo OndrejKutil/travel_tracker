@@ -7,7 +7,7 @@ import { aboutPlace, closeCard } from '../lib/spot';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
-import { ideas, KIND_LIST, KINDS, newStop, real } from '../lib/trips';
+import { openIdeas, KIND_LIST, KINDS, newStop, real } from '../lib/trips';
 import type { Kind, Place, Stop } from '../lib/types';
 import { Chips } from './Chips';
 import { Icon } from './Icon';
@@ -69,7 +69,7 @@ export function MapCard({ spot }: { spot: Place }) {
 
   const planning = !state.draft && planner.actions();
   const recent = real().slice(0, 6);
-  const more = ideas().slice(0, 6);
+  const more = openIdeas().slice(0, 6);
   const targets: (Choice | '-')[] = [
     { label: 'New trip', pick: () => send('new') },
     { label: 'New idea', pick: () => send('new-idea') },

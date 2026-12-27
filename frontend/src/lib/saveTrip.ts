@@ -35,6 +35,9 @@ export async function saveTrip(draft: Draft, id: number | null, placeholder: str
         cost: draft.cost,
         currency: draft.currency,
         rating: draft.rating,
+        verdict: draft.verdict,
+        length_days: draft.length_days,
+        months: draft.months,
         stops: draft.stops.map(stored),
       },
     });

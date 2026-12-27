@@ -17,6 +17,9 @@ const draftOf = (t: Trip): Draft => ({
   currency: t.currency || state.profile.currency,
   rating: t.rating ?? null,
   idea: t.idea,
+  verdict: t.verdict ?? null,
+  length_days: t.length_days ?? null,
+  months: [...(t.months || [])],
   stops: t.stops.map(s => ({ ...s })),
 });
 
@@ -46,6 +49,9 @@ export function route() {
       currency: state.profile.currency,
       rating: null,
       idea: name === 'new-idea',
+      verdict: null,
+      length_days: null,
+      months: [],
       stops: [],
     };
   } else {

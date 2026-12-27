@@ -1,6 +1,7 @@
 /* What the database hands over (public.travel_* functions) and what the page works with. */
 
 export type Kind = 'city' | 'peak' | 'nature' | 'sight' | 'food' | 'stay' | 'other';
+export type Verdict = 'yes' | 'later' | 'no';
 export type Way = 'plane' | 'train' | 'bus' | 'car' | 'boat' | 'bike' | 'foot';
 
 export interface Point {
@@ -42,6 +43,10 @@ export interface TripFields {
   cost: number | null;
   currency: string;
   rating: number | null;
+  /** For ideas: is it a yes, how long, and the good months (1 to 12). */
+  verdict?: Verdict | null;
+  length_days?: number | null;
+  months?: number[];
   stops: Stop[];
 }
 

@@ -2,7 +2,7 @@ import { IdeaList, NoIdeas } from '../components/IdeaList';
 import { ScopePicker, YearPicker } from '../components/Pickers';
 import { TripTable } from '../components/TripTable';
 import { state } from '../lib/state';
-import { homeTitle, ideas, shown } from '../lib/trips';
+import { homeTitle, openIdeas, shown } from '../lib/trips';
 import type { Page } from './types';
 
 export function homePage(): Page {
@@ -58,10 +58,10 @@ export function homePage(): Page {
               Add an idea
             </a>
           </div>
-          {ideas().length ? <IdeaList ideas={ideas().slice(0, 3)} /> : <NoIdeas />}
-          {ideas().length > 3 && (
+          {openIdeas().length ? <IdeaList ideas={openIdeas().slice(0, 3)} /> : <NoIdeas />}
+          {openIdeas().length > 3 && (
             <a className="link" href="#ideas">
-              See all {ideas().length} ideas
+              See all {openIdeas().length} ideas
             </a>
           )}
         </section>
