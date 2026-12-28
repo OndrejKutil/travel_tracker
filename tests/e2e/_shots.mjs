@@ -1,32 +1,11 @@
-// The pictures of the landing page (a made-up trip), the share picture and the app icons:
+// The share picture and the app icons:
 // node run.mjs _shots, after a build. Then build again.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { launch, signIn } from './_browser.mjs';
+import { launch } from './_browser.mjs';
 
 const out = new URL('../../frontend/public/', import.meta.url);
 const b = await launch();
 const B = process.env.BASE;
-
-for (const day of [18, 19, 20]) {
-  const p = await b.newPage({ viewport: { width: 1360, height: 744 }, deviceScaleFactor: 2 });
-  await p.goto(`${B}/signin`);
-  await signIn(p);
-  await p.evaluate(d => { travel.go(`/trip/130/day/2027-04-${d}`); }, day);
-  await p.addStyleTag({ content: '#tools, #legend, .maplibregl-ctrl-attrib { display: none !important; }' });
-  await p.waitForTimeout(9000);   // map tiles
-  const png = (await p.locator('#map').screenshot()).toString('base64');
-  const webp = await p.evaluate(async png => {
-    const img = new Image();
-    img.src = `data:image/png;base64,${png}`;
-    await img.decode();
-    const c = Object.assign(document.createElement('canvas'), { width: 1188, height: 1080 });
-    const h = (img.width * 1080) / 1188;
-    c.getContext('2d').drawImage(img, 0, (img.height - h) / 2, img.width, h, 0, 0, 1188, 1080);
-    return c.toDataURL('image/webp', 0.8).split(',')[1];
-  }, png);
-  writeFileSync(new URL(`landing/day${day}.webp`, out), Buffer.from(webp, 'base64'));
-  await p.close();
-}
 
 // What a link to the page looks like in a chat: the top of the landing page without its form.
 {

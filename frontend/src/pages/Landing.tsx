@@ -1,5 +1,4 @@
-/* What a visitor without an account sees at "/". The pictures come from tests/e2e/_shots.mjs, with a made-up trip. */
-import { useState } from 'react';
+/* What a visitor without an account sees at "/". The trip is made up. */
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
 import { Mark } from '../components/Logo';
@@ -34,82 +33,63 @@ function Hero() {
   );
 }
 
-type DayStop = [name: string, note: string, at: string];
-const DAYS: { name: string; no: number; map: string; stops: DayStop[] }[] = [
+const DAYS: { day: string; no: number; where: string; stops: [at: string, name: string, note: string][] }[] = [
   {
-    name: 'Sun',
+    day: 'Sun',
     no: 18,
-    map: 'A map of Naples with a route through three places',
+    where: 'Naples',
     stops: [
-      ['Archaeological Museum', 'Buy tickets ahead', '10:00'],
-      ['Sansevero Chapel', '0.6 km away', '12:30'],
-      ['Spanish Quarter', 'Lunch, 1.0 km away', '14:00'],
+      ['10:00', 'Archaeological Museum', 'Buy tickets ahead'],
+      ['12:30', 'Sansevero Chapel', '0.6 km away'],
+      ['14:00', 'Spanish Quarter', 'Lunch, 1.0 km away'],
     ],
   },
   {
-    name: 'Mon',
+    day: 'Mon',
     no: 19,
-    map: 'A map of the bay with a route from Vesuvius to Pompeii',
+    where: 'The volcano',
     stops: [
-      ['Vesuvius', '1,281 m', '09:00'],
-      ['Pompeii', '9.4 km away', '13:30'],
+      ['09:00', 'Vesuvius', '1,281 m'],
+      ['13:30', 'Pompeii', '9.4 km away'],
     ],
   },
   {
-    name: 'Tue',
+    day: 'Tue',
     no: 20,
-    map: 'A map of the coast with a route from Sorrento to Positano',
+    where: 'To the coast',
     stops: [
-      ['Naples to Sorrento', 'Train, arrives 10:20', '09:10'],
-      ['Sorrento to Positano', 'Bus', '12:00'],
+      ['09:10', 'Naples to Sorrento', 'Train, arrives 10:20'],
+      ['12:00', 'Sorrento to Positano', 'Bus'],
     ],
   },
 ];
 
-function Planner() {
-  const [day, setDay] = useState(DAYS[0]);
-  return (
-    <section className="show-plan">
-      <div>
-        <h2>Plan the next one, day by day</h2>
-        <div className="show-days" role="group" aria-label="Day">
-          {DAYS.map(d => (
-            <button key={d.no} type="button" aria-pressed={d === day} onClick={() => setDay(d)}>
-              {d.name} <b>{d.no}</b>
-            </button>
-          ))}
+const Planner = () => (
+  <section className="show-plan">
+    <h2>Plan the next one, day by day</h2>
+    <div>
+      {DAYS.map(d => (
+        <div key={d.no}>
+          <h3>
+            {d.day} {d.no}
+            <span>{d.where}</span>
+          </h3>
+          <ol>
+            {d.stops.map(([at, name, note]) => (
+              <li key={name}>
+                <span>{at}</span>
+                <p>
+                  <b>{name}</b>
+                  <small>{note}</small>
+                </p>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol>
-          {day.stops.map(([name, note, at], i) => (
-            <li key={name}>
-              <span className="no">{i + 1}</span>
-              <span>
-                <b>{name}</b>
-                <small>{note}</small>
-              </span>
-              <span>{at}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="show-map">
-        {/* All three lie on each other, so changing the day does not wait for a picture. */}
-        {DAYS.map(d => (
-          <img
-            key={d.no}
-            className={d === day ? 'on' : undefined}
-            aria-hidden={d !== day}
-            src={`/landing/day${d.no}.webp`}
-            alt={d.map}
-            width={1188}
-            height={1080}
-            loading="lazy"
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
+      ))}
+    </div>
+  </section>
+);
 
 const Claude = () => (
   <section className="show-claude">

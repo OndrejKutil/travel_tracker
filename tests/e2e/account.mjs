@@ -29,21 +29,19 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const p = await open();
   await p.goto(B);
   await p.waitForSelector('h1:text-is("Every trip on one map")');
-  for (const [day, stop] of [['Mon', 'Vesuvius'], ['Tue', 'Sorrento to Positano'], ['Sun', 'Sansevero Chapel']]) {
-    await p.click(`.show-days button:has-text("${day}")`);
-    await p.waitForSelector(`.show-plan li:has-text("${stop}")`);
-  }
-  for (const img of await p.$$('.show-map img')) {
-    await img.scrollIntoViewIfNeeded();
-    await p.waitForFunction(i => i.complete && i.naturalWidth > 0, img);
-  }
+  assert.equal(await p.locator('.show-plan li').count(), 7);
+  const shade = () => p.evaluate(() => { const e = document.getElementById('head'), s = getComputedStyle(e); return [e.getBoundingClientRect().top, s.boxShadow !== 'none']; });
+  assert.deepEqual(await shade(), [0, false]);
+  await p.mouse.move(600, 500); await p.mouse.wheel(0, 900); await p.waitForTimeout(500);
+  assert.deepEqual(await shade(), [0, true], 'the bar stays at the top, with a shadow');
+  await p.evaluate(() => scrollTo(0, 0));
   for (const [n, o] of Object.entries(SIZES)) { await p.setViewportSize(o.viewport); await p.waitForTimeout(300); await shot(p, `landing-${n}`); }
   await p.click('a:text-is("How to connect Claude")');
   await p.waitForSelector('h1:text-is("Connect Claude")');
   assert((await p.textContent('.address code')).endsWith('/mcp'));
   for (const [n, o] of Object.entries(SIZES)) { await p.setViewportSize(o.viewport); await p.waitForTimeout(300); await shot(p, `claude-${n}`); }
   await p.setViewportSize(SIZES.d.viewport);
-  ok('a visitor sees the landing page, its pictures and how to connect Claude');
+  ok('a visitor sees the landing page, its bar while scrolling, and how to connect Claude');
   await p.click('#head .up');
   await p.waitForSelector('h1:text-is("Create account")');
 

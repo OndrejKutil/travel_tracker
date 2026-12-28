@@ -18,6 +18,7 @@ export function listen() {
     'scroll',
     () => {
       if (nav.here === here()) scrolls[nav.here] = scrollY;
+      document.body.classList.toggle('scrolled', scrollY > 4);
     },
     { passive: true },
   );
