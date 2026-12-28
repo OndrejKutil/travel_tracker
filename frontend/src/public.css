@@ -59,4 +59,4 @@
 .legal-links { display: flex; gap: 24px; margin-top: 36px; border-top: 1px solid var(--line); padding-top: 8px; }
 .legal-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--muted); }
 .legal-links a:hover { color: var(--ink); }
-@media (max-width: 350px) { .landing footer div { column-gap: 14px; } }
+@media (max-width: 350px) { .landing footer div { column-gap: 10px; } }
