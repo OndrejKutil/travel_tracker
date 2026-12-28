@@ -32,6 +32,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 11 | Share a trip with a live link; privacy and terms pages | done |
 | 12 | Lists, diary and Today on the page | done |
 | 13 | Better first page, trips, places and ideas; the map does what is expected when pressed | done |
+| 14 | Sign in with Google | done |
 
 ## Features
 

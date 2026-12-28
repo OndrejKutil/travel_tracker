@@ -1,5 +1,6 @@
-/* The addresses a mail from Supabase comes back with. */
+/* The addresses a mail from Supabase, or signing in with Google, comes back with. */
 import { forget, takeSession } from './api';
+import { askedGoogle } from './google';
 import { state } from './state';
 import { toast } from './toast';
 
@@ -10,10 +11,13 @@ export function takeLink() {
   const refresh = fragment.get('refresh_token');
   const type = fragment.get('type');
   const recovery = type === 'recovery';
-  const signsIn = (recovery || type === 'signup') && !!access && !!refresh;
   const failed = fragment.has('error_description');
+  const google = (access && !type) || failed ? askedGoogle() : null;
+  const signsIn = (recovery || type === 'signup' || google != null) && !!access && !!refresh;
   if (!signsIn && !failed) return false;
-  history.replaceState(null, '', location.pathname + location.search);
+  const consent = google?.startsWith('/oauth/');
+  if (google != null) history.replaceState(null, '', signsIn || consent ? google : '/signin');
+  else history.replaceState(null, '', location.pathname + location.search);
   if (signsIn) {
     forget();
     takeSession({
@@ -22,10 +26,14 @@ export function takeLink() {
       expires_in: Number(fragment.get('expires_in')) || undefined,
     });
     Object.assign(state, { trips: null, draft: null, recovery, linkExpired: false });
-    if (!recovery) toast('Your email is confirmed');
+    if (type === 'signup') toast('Your email is confirmed');
+  } else if (google != null) {
+    toast('Signing in with Google did not finish. Try again.');
   } else {
     state.linkExpired = true;
     if (state.trips) toast('That link has expired.');
   }
+  // The page that lets an app in is another one, see main.tsx.
+  if (consent) location.reload();
   return true;
 }

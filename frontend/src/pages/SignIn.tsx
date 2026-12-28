@@ -1,6 +1,7 @@
 /* Sign in, ask for a reset mail, and set a new password after following it. Creating an account is in SignUp.tsx. */
 import { useState, type FormEvent } from 'react';
 import { Beside } from '../components/Beside';
+import { GoogleButton } from '../components/GoogleButton';
 import { ResendButton } from '../components/ResendButton';
 import { enter } from '../lib/enter';
 import { load } from '../lib/app';
@@ -130,6 +131,7 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
           Forgot your password?
         </button>
       </div>
+      <GoogleButton />
     </form>
   );
 }

@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Beside } from '../components/Beside';
+import { GoogleButton } from '../components/GoogleButton';
 import { ResendButton } from '../components/ResendButton';
 import { HttpError, signUp } from '../lib/api';
 import { enter } from '../lib/enter';
@@ -139,6 +140,7 @@ export function SignUpPage() {
             says what is stored.
           </p>
         </div>
+        <GoogleButton />
       </form>
       <p className="other muted">
         Have an account?{' '}

@@ -8,7 +8,7 @@ const users = [OWNER, OTHER], jwt = u => `x.${Buffer.from(JSON.stringify({ sub: 
   session = u => ({ access_token: jwt(u), refresh_token: `refresh-${u.id}`, expires_in: 3600, token_type: 'bearer', user: u });
 const by = (prefix, token = '') => users.find(u => token.split('.').at(-1) === prefix + u.id);
 const mails = [], waiting = new Set(); // the mails it would have sent; addresses not confirmed yet
-let confirming = false, fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
+let refusing = false, confirming = false, fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
 
 async function answer(path, q, method, body, token) {
   const me = by('token-', token);
@@ -42,6 +42,7 @@ async function answer(path, q, method, body, token) {
   // For the tests: the mails so far, and following the link in one.
   if (path === '/rest/v1/rpc/test_mails') return [200, mails];
   if (path === '/rest/v1/rpc/test_confirmation') { confirming = body.on; return [200, null]; }
+  if (path === '/rest/v1/rpc/test_google') { refusing = !body.on; return [200, null]; }
   if (path === '/rest/v1/rpc/test_confirm') {
     waiting.delete(body.email);
     return [200, session(users.find(u => u.email === body.email))];
@@ -56,6 +57,11 @@ createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); let text = ''; for await (const c of req) text += c;
   res.setHeader('access-control-allow-origin', '*'); res.setHeader('access-control-allow-headers', '*, authorization, apikey, content-type'); res.setHeader('access-control-allow-methods', '*, PUT');
   if (req.method === 'OPTIONS') return res.writeHead(204).end();
+  // Google, which at once says yes, or no after test_google.
+  if (url.pathname === '/auth/v1/authorize') {
+    const s = session(OTHER), back = url.searchParams.get('redirect_to');
+    return res.writeHead(302, { location: `${back}#${new URLSearchParams(refusing ? { error: 'access_denied', error_description: 'The user denied it' } : { access_token: s.access_token, refresh_token: s.refresh_token, expires_in: 3600, token_type: 'bearer', provider_token: 'g' })}` }).end();
+  }
   const [status, out] = await answer(url.pathname, url.searchParams, req.method, text ? JSON.parse(text) : {}, req.headers.authorization?.replace('Bearer ', ''));
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(Number(process.argv[2] || 8711), '127.0.0.1', () => console.log('ready'));

@@ -49,7 +49,8 @@ export const privacyPage = () =>
           <ul>
             <li>
               <b>Your account:</b> your email and password. The sign-in service, Supabase, keeps the password only in a
-              scrambled form. Your name and currency, if you set them.
+              scrambled form. Your name and currency, if you set them. If you sign in with Google, also the name and the
+              address of the picture that Google sends.
             </li>
             <li>
               <b>Your trips and ideas:</b> places, dates, notes, costs, ratings and the names of people you add.
@@ -81,6 +82,9 @@ export const privacyPage = () =>
             </li>
             <li>
               <b>Render</b> hosts the page and the server, so your requests pass through it.
+            </li>
+            <li>
+              <b>Google,</b> only if you sign in with it, learns that you use this page. It does not get your trips.
             </li>
             <li>
               <b>OpenFreeMap</b> sends the map and <b>Amazon</b> its hills. They see which part of the map you look at.

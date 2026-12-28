@@ -176,6 +176,28 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.context().close();
 }
 
+// ---- Google
+{
+  const p = await open();
+  const s = await (await p.request.post(`${API}/auth/v1/token?grant_type=refresh_token`, { data: { refresh_token: 'refresh-nobody' } })).status();
+  assert.equal(s, 400);
+  await p.goto(`${B}/#access_token=x.e30.x&refresh_token=someone-elses&expires_in=3600`);
+  await p.waitForSelector('.landing');
+  assert.equal(await p.evaluate(() => localStorage.getItem('travel.session')), null, 'a link from someone else signs nobody in');
+  await call(p, 'test_google', { on: false });
+  await p.goto(`${B}/signup`); await p.click('text=Continue with Google');
+  await p.waitForSelector('text=Signing in with Google did not finish'); assert.equal(new URL(p.url()).pathname, '/signin'); assert(!p.url().includes('#'));
+  assert(!(await p.isVisible('text=That link has expired')));
+  await call(p, 'test_google', { on: true });
+  await p.goto(`${B}/trips`); await p.click('text=Continue with Google');
+  await p.waitForSelector('#head nav a[aria-current]'); assert.equal(p.url(), `${B}/trips`, 'back where it was asked');
+  await p.context().close();
+  const q = await open(); await q.goto(`${B}/oauth/consent?authorization_id=none`); await q.click('text=Continue with Google');
+  await q.waitForSelector('text=This connection request has expired'); assert.equal(q.url(), `${B}/oauth/consent?authorization_id=none`);
+  await q.context().close();
+  ok('Google signs in and goes back to the same page, a refusal says so, and a link from elsewhere does nothing');
+}
+
 // ---- profile
 {
   const p = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
