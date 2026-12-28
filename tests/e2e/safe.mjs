@@ -7,8 +7,8 @@ const context = o => b.newContext({ viewport: { width: 1280, height: 800 }, ...o
 const page = async c => {
   const p = await c.newPage();
   p.setDefaultTimeout(process.env.CI ? 40000 : 8000);
-  p.on('pageerror', e => bad.push(e.stack));
-  p.on('console', m => m.type() === 'error' && !outside(m) && !/\b400\b|ERR_FAILED|chunk refused/.test(m.text()) && bad.push(m.text()));
+  p.on('pageerror', e => bad.push(`uncaught at ${p.url()}: ${e.stack}`));
+  p.on('console', m => m.type() === 'error' && !outside(m) && !/\b400\b|ERR_FAILED|chunk refused/.test(m.text()) && bad.push(`${m.text()} (${m.location().url})`));
   return p;
 };
 const go = async (p, h) => { await p.evaluate(x => { travel.go('/'+x); }, h); await p.waitForTimeout(250); };

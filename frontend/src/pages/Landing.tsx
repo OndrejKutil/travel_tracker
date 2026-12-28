@@ -126,7 +126,7 @@ export function landingPage(): Page {
           <a className="btn" href="/signup">
             Create a free account
           </a>
-          <p className="muted">Other people can't see your trips.</p>
+          <p className="muted">Nobody else sees your trips unless you share one.</p>
         </section>
         <footer>
           <div>
