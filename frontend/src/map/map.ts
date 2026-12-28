@@ -1,6 +1,6 @@
 /* The map: a real one (OpenFreeMap tiles, hills from Mapzen) in the page's colours, with the
    visited countries, places and routes on top. Knows nothing about loading or forms. */
-import { max, maxIndex, median, min, minIndex, range } from 'd3-array';
+import { max, maxIndex, median, min, minIndex, range, sum } from 'd3-array';
 import { geoArea, geoBounds, geoInterpolate } from 'd3-geo';
 import { crowd } from './crowd';
 import * as gl from 'maplibre-gl';
@@ -9,6 +9,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Feature, FeatureCollection, Polygon, Position } from 'geojson';
 import { flat } from './geometry';
 import { describe, NAMED } from './describe';
+import { gather, splitsAt, step, type Dot } from './gather';
 import { house, marker, pin } from './icons';
 import { C, STYLE } from './style';
 import type { MapEvents, Shown, Target, View } from './types';
@@ -40,6 +41,8 @@ export function createMap(root: HTMLElement, events: MapEvents) {
   let moved = false;
   let framed = '';
   let painted = '';
+  let dots: Dot[] = [];
+  let dotsAt = NaN;
   let goal: number | null = null; // where the zoom buttons are heading
   let touched = -Infinity;
   let pressed: gl.Point | null = null; // its name is not said again until the pointer moves away
@@ -86,8 +89,10 @@ export function createMap(root: HTMLElement, events: MapEvents) {
         ['plan', C.wish, C.sea],
       ];
       for (const shape of ['city', 'peak'] as const)
-        for (const [state, fill, stroke] of states)
+        for (const [state, fill, stroke] of states) {
           map.addImage(`${shape}-${state}`, marker(shape, fill, stroke), { pixelRatio: 2 });
+          map.addImage(`${shape}-${state}-more`, marker(shape, fill, stroke, 1.5), { pixelRatio: 2 });
+        }
       map.addImage('peak-base', marker('peak', '#d5dde6', C.sea), { pixelRatio: 2.6 });
       for (const tone of ['num', 'bed', 'opt', 'dot'] as const)
         map.addImage(`pin-${tone}`, pin(tone), { pixelRatio: 2 });
@@ -133,7 +138,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
     const planned = hit.find(isPlan);
     if (planned) return onPlan(planned.properties.key);
-    if (mine && onPlace(mine.properties.key)) return;
+    if (mine && (split(mine.properties.key) || onPlace(mine.properties.key))) return;
     if (!mine && hit.some(f => f.layer.id === 'home')) return onHome();
     const named = NAMED.map(l => hit.find(f => f.layer.id === l)).find(Boolean);
     const region = inRegions() ? regionAt(at) : null;
@@ -164,7 +169,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     if (e && hit) {
       const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
       if (hit.some(isPlan)) say = '';
-      else if (mine) say = tipText.place(mine.properties.key);
+      else if (mine) say = tipText.place(mine.properties.key, mine.properties.more);
       else if (hit.some(f => f.layer.id === 'home')) say = tipText.home();
       else if (inRegions() && regionAt(at)) say = tipText.region(regionAt(at)!);
       else if (map.getZoom() < 6 && !hit.length) say = tipText.country(country(at));
@@ -213,11 +218,46 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     }, 150);
   });
 
+  /** Zooms in on a dot of several places until they come apart. */
+  function split(key: string) {
+    const dot = dots.find(d => d.first.key === key);
+    const zoom = dot?.rest.length ? splitsAt(dot, map.getZoom(), map.getMaxZoom()) : null;
+    if (!dot || zoom == null) return false;
+    const all = [dot.first, ...dot.rest];
+    const middle = (of: (p: Point) => number) => (min(all, of)! + max(all, of)!) / 2;
+    moved = true;
+    map.easeTo({ center: [middle(p => p.lon), middle(p => p.lat)], zoom, duration: still.matches ? 0 : 700 });
+    return true;
+  }
+
   const source = (id: string) => map.getSource(id) as gl.GeoJSONSource;
+
+  function drawPlaces() {
+    dotsAt = step(map.getZoom());
+    dots = gather(last!.places, dotsAt);
+    source('mine').setData(
+      collection(
+        dots.map(({ first: p, rest }) =>
+          pointAt(p, {
+            key: p.key,
+            name: p.city,
+            state: p.state,
+            plan: !!p.plan,
+            more: rest.length,
+            icon: `${p.kind === 'peak' ? 'peak' : 'city'}-${p.plan ? 'plan' : p.state}${rest.length ? '-more' : ''}`,
+            order: (p.state === 'on' ? 100 : p.state === 'dim' ? 0 : 50) + (sum(rest, r => r.visits) + p.visits),
+          }),
+        ),
+      ),
+    );
+  }
+  map.on('zoom', () => {
+    if (ready && last && step(map.getZoom()) !== dotsAt) drawPlaces();
+  });
 
   function paint() {
     if (!ready || !last) return;
-    const { places, legs, colours, both = [], home } = last;
+    const { legs, colours, both = [], home } = last;
     const by = (k: string) =>
       world
         .shapes()
@@ -248,20 +288,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
         last.regions.length ? (['match', ['get', 'id'], last.regions, C.been, C.land] as any) : C.land,
       );
     map.setFilter('want', ['in', ['get', 'id'], ['literal', both]]);
-    source('mine').setData(
-      collection(
-        places.map(p =>
-          pointAt(p, {
-            key: p.key,
-            name: p.city,
-            state: p.state,
-            plan: !!p.plan,
-            icon: `${p.kind === 'peak' ? 'peak' : 'city'}-${p.plan ? 'plan' : p.state}`,
-            order: (p.state === 'on' ? 100 : p.state === 'dim' ? 0 : 50) + p.visits,
-          }),
-        ),
-      ),
-    );
+    drawPlaces();
     source('plan').setData(
       collection(
         (last.plan || []).map((p, i) =>

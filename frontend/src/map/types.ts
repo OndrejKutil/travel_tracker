@@ -49,6 +49,6 @@ export interface MapEvents {
     region: (id: string) => string;
     home: () => string;
     country: (code: string | null) => string;
-    place: (key: string) => string;
+    place: (key: string, more: number) => string;
   };
 }
