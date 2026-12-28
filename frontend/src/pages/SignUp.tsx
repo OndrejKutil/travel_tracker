@@ -5,9 +5,7 @@ import { Beside } from '../components/Beside';
 import { ResendButton } from '../components/ResendButton';
 import { HttpError, signUp } from '../lib/api';
 import { enter } from '../lib/enter';
-import { picked } from '../lib/picked';
 import { state } from '../lib/state';
-import { countryName } from '../lib/trips';
 
 interface Problem {
   field: 'email' | 'pass' | 'form';
@@ -29,8 +27,6 @@ function problemOf(x: unknown): Problem {
 }
 
 export function SignUpPage() {
-  const [mine] = useState(picked);
-  const n = mine.length;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -89,7 +85,7 @@ export function SignUpPage() {
     );
   return (
     <Beside key="form">
-      <h1>{n > 1 ? `Keep your ${n} countries` : n ? `Keep ${countryName(mine[0])}` : 'Create account'}</h1>
+      <h1>Create account</h1>
       <form onSubmit={create} noValidate>
         <div>
           <label htmlFor="email">Email</label>

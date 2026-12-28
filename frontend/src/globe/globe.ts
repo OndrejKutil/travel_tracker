@@ -9,11 +9,10 @@ import dataUrl from './globe.json?url';
 
 type Spot = [lon: number, lat: number];
 type Land = Feature<Polygon | MultiPolygon> & { id: string };
-/** A line between two countries. `at` is when it starts to draw itself; without it, it is there at once. */
+/** A line between two countries. */
 export interface Route {
   from: string;
   to: string;
-  at?: number;
 }
 export interface GlobeOptions {
   been?: string[];
@@ -23,15 +22,13 @@ export interface GlobeOptions {
   /** In pixels, from the size of the canvas. */
   radius?: (w: number, h: number) => number;
   center?: (w: number, h: number) => [number, number];
-  /** Without it the globe only turns. */
+  /** Without it the globe is only a picture. */
   press?: (id: string) => void;
   hover?: (id: string | null, e?: PointerEvent) => void;
 }
 export interface Globe {
   set(been: string[], want?: string[]): void;
   routes(list: Route[]): void;
-  /** Brings a country to the front. */
-  turn(id: string): void;
   has(id: string): boolean;
   destroy(): void;
 }
@@ -97,7 +94,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
   let last = 0;
   let seen = true;
   let speed = 0;
-  let goal: Spot | null = null;
   let drag: { x: number; y: number; from: [number, number]; t: number; far: number; lastX: number } | null = null;
 
   const p = geoOrthographic()
@@ -137,18 +133,17 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     x.fill();
     x.stroke();
   }
-  /** A line that rises over the globe. True while it is still drawing itself. */
-  function line(r: Route, now: number) {
+  /** A line that rises over the globe. */
+  function line(r: Route) {
     const from = middle.get(r.from);
     const to = middle.get(r.to);
-    if (!from || !to) return false;
-    const t = calm.matches || r.at == null ? 1 : Math.max(0, Math.min(1, (now - r.at) / 1100));
+    if (!from || !to) return;
     const on = geoInterpolate(from, to);
     const lift = Math.min(0.22, geoDistance(from, to) * 0.22);
     const [cx, cy] = p.translate();
     x.beginPath();
     let pen = false;
-    for (let i = 0; i <= 60 * ease(t); i++) {
+    for (let i = 0; i <= 60; i++) {
       const q = on(i / 60);
       const s = front(q) && p(q);
       if (s) {
@@ -162,8 +157,7 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     x.lineCap = 'round';
     x.stroke();
     dot(from);
-    if (t > 0.9) dot(to);
-    return t < 1;
+    dot(to);
   }
   /** Point by point, with what is behind the globe pushed out to its edge. */
   function plainly(shape: Polygon) {
@@ -185,13 +179,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
   /** Turns it a little. True while it is moving. */
   function move(dt: number) {
     const [a, b] = p.rotate();
-    if (goal) {
-      const k = calm.matches ? 1 : 1 - Math.exp(-dt / 220);
-      const d = ((goal[0] - a + 540) % 360) - 180;
-      p.rotate([a + d * k, b + (goal[1] - b) * k]);
-      if (Math.abs(d) + Math.abs(goal[1] - b) < 0.1) goal = null;
-      return true;
-    }
     if (drag || calm.matches) return false;
     if (Math.abs(speed) > 0.002) {
       p.rotate([a + speed * dt, b]);
@@ -259,7 +246,7 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     x.strokeStyle = C.rim;
     x.lineWidth = 0.7;
     x.stroke();
-    for (const r of routes) if (line(r, now)) more = true;
+    for (const r of routes) line(r);
     if (more && seen) wake();
   }
 
@@ -293,7 +280,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
         lastX: e.clientX,
       };
       speed = 0;
-      goal = null;
     };
     const moved = (e: PointerEvent) => {
       if (!e.isPrimary) return;
@@ -360,13 +346,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     },
     routes(list) {
       routes = list;
-      wake();
-    },
-    turn(id) {
-      const c = middle.get(id);
-      if (!c) return;
-      goal = [-c[0], Math.max(-60, Math.min(60, -c[1] * 0.8))];
-      speed = 0;
       wake();
     },
     has: id => middle.has(id),

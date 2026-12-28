@@ -3,7 +3,6 @@ import { followLinks, go, here, renew } from './address';
 import { signedIn } from './api';
 import { catchUp, followOtherTabs, load, render, setFull } from './app';
 import { takeLink } from './links';
-import { keepPicked } from './picked';
 import { planner } from './planner/screen';
 import { left, nav } from './router';
 import { closeCard } from './spot';
@@ -19,6 +18,7 @@ export function listen() {
     'scroll',
     () => {
       if (nav.here === here()) scrolls[nav.here] = scrollY;
+      document.body.classList.toggle('scrolled', scrollY > 4);
     },
     { passive: true },
   );
@@ -26,7 +26,7 @@ export function listen() {
   addEventListener('address', () => {
     renew();
     // A confirmation link opened in this tab: fetch that account's trips.
-    if (takeLink() && signedIn() && !state.recovery) void load().then(keepPicked);
+    if (takeLink() && signedIn() && !state.recovery) void load();
     const from = nav.here;
     const at = (nav.here = here());
     document.getElementById('tip')!.hidden = true;

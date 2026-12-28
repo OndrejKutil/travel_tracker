@@ -1,6 +1,5 @@
 import { here } from './address';
 import { load } from './app';
-import { keepPicked } from './picked';
 import { nav } from './router';
 import { state } from './state';
 
@@ -13,5 +12,4 @@ export async function enter() {
     nav.here = '/';
   }
   await load();
-  await keepPicked();
 }

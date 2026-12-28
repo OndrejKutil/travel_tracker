@@ -1,17 +1,16 @@
 /* A globe on a page. What it shows can change; how it is placed and turned is set once. */
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Globe as Drawn, GlobeOptions, Route } from '../globe/globe';
 import { countryName } from '../lib/trips';
 
 interface Props extends GlobeOptions {
   label: string;
   className?: string;
-  ref?: Ref<{ turn: (id: string) => void }>;
 }
 const NONE: string[] = [];
 const NO_ROUTES: Route[] = [];
 
-export function Globe({ label, className, ref, been = NONE, want = NONE, routes = NO_ROUTES, ...options }: Props) {
+export function Globe({ label, className, been = NONE, want = NONE, routes = NO_ROUTES, ...options }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const globe = useRef<Drawn | null>(null);
   const now = useRef({ been, want, routes, options });
@@ -20,7 +19,6 @@ export function Globe({ label, className, ref, been = NONE, want = NONE, routes 
     globe.current?.set(been, want);
     globe.current?.routes(routes);
   });
-  useImperativeHandle(ref, () => ({ turn: id => globe.current?.turn(id) }), []);
   useEffect(() => {
     let gone = false;
     const tip = document.getElementById('tip');
@@ -49,7 +47,7 @@ export function Globe({ label, className, ref, been = NONE, want = NONE, routes 
         g.routes(now.current.routes);
       })
       .catch(() => {
-        /* the page works without it: countries can be typed */
+        /* the page works without it */
       });
     return () => {
       gone = true;
