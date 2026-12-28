@@ -138,7 +138,7 @@ export function tripPage(): Page {
           </div>
         )}
         {t.idea && <StartPlanning key={t.id} trip={t} />}
-        <div className="row" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
+        <div className="row" style={{ justifyContent: 'flex-start', gap: 8, marginTop: 14 }}>
           <a className="pill" href={`/edit/${t.id}`}>
             <Icon name="edit" />
             {t.idea ? 'Edit idea' : 'Edit trip'}
