@@ -33,8 +33,10 @@ and trip ideas for later. They see the same data on a map on their own page.
 - `people` on a trip are the ones who came along; reuse the names from other trips.
 - An idea is a trip with idea=true and a rough `timing` in words ("a week in summer").
   When it becomes a real plan, use update_trip with idea=false and the dates.
-- For an idea you can also set `verdict` (yes, later, no), `length_days`, the good `months`
-  (1-12) and the expected `cost` per person.
+- For a new idea always set the good `months` (1-12: weather, season, crowds) and the usual
+  `length_days` yourself, unless the user said otherwise. With several places pick the months
+  that suit all of them and put exceptions in the notes. Set the expected `cost` per person
+  only when the user gives or asks for it.
 - A trip that starts in the future is shown as planned and does not count as visited. It has a
   plan, day by day: get_plan reads it, save_plan_items, save_stay and save_transport fill it.
   Things without a day wait under "Not planned yet". Prices are per person, times are local.
@@ -81,7 +83,6 @@ Lat = Annotated[float, Field(ge=-90, le=90)]
 Lon = Annotated[float, Field(ge=-180, le=180)]
 Price = Annotated[float, Field(ge=0, description="Per person")]
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
-Verdict = Literal["yes", "later", "no"]
 Months = Annotated[list[Annotated[int, Field(ge=1, le=12)]], Field(max_length=12, description="Good months for it, 1-12")]
 Length = Annotated[int, Field(ge=1, le=365, description="How many days it needs")]
 
@@ -167,12 +168,12 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
                        notes: Notes = "", idea: bool = False,
                        timing: Annotated[str, Field(max_length=200)] = "", people: People = [], cost: Price | None = None,
                        currency: Currency | None = None, rating: Annotated[int, Field(ge=1, le=5)] | None = None,
-                       verdict: Verdict | None = None, length_days: Length | None = None, months: Months = []) -> dict:
+                       length_days: Length | None = None, months: Months = []) -> dict:
         """Add a trip with its stops in the order visited, or a trip idea (idea=true, with a
         rough `timing` in words instead of dates)."""
         return await rpc("travel_add_trip", p={
             "name": name, "start": start, "end": end, "notes": notes, "idea": idea, "timing": timing,
-            "people": people, "cost": cost, "currency": currency, "rating": rating, "verdict": verdict,
+            "people": people, "cost": cost, "currency": currency, "rating": rating,
             "length_days": length_days, "months": months, "stops": [s.model_dump() for s in stops]})
 
     @server.tool(annotations=CHANGES)
@@ -180,17 +181,17 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
                           end: Date | None = None, notes: Notes | None = None, idea: bool | None = None,
                           timing: Annotated[str, Field(max_length=200)] | None = None, people: People | None = None,
                           cost: Price | None = None, currency: Currency | None = None,
-                          rating: Annotated[int, Field(ge=1, le=5)] | None = None, verdict: Verdict | None = None,
+                          rating: Annotated[int, Field(ge=1, le=5)] | None = None,
                           length_days: Length | None = None, months: Months | None = None,
                           clear: list[str] = []) -> dict:
         """Change a trip or idea; anything left out stays as it is. `clear` empties any of
-        start, end, notes, timing, people, cost, rating, verdict, length_days, months. `people` replaces the whole list. idea=false turns
+        start, end, notes, timing, people, cost, rating, length_days, months. `people` replaces the whole list. idea=false turns
         an idea into a real trip."""
         await rpc("travel_update_trip", p_id=trip_id, p=_changes(
             {"name": name, "start": start, "end": end, "notes": notes, "idea": idea, "timing": timing,
-             "people": people, "cost": cost, "currency": currency, "rating": rating, "verdict": verdict,
+             "people": people, "cost": cost, "currency": currency, "rating": rating,
              "length_days": length_days, "months": months},
-            clear, {"start", "end", "notes", "timing", "people", "cost", "rating", "verdict", "length_days", "months"}))
+            clear, {"start", "end", "notes", "timing", "people", "cost", "rating", "length_days", "months"}))
         return {"updated_trip": trip_id}
 
     @server.tool(annotations=ADDS)

@@ -82,9 +82,7 @@ export const whenOf = (t: TripFields) => (t.idea ? t.timing : range(t.start, t.e
 export const ahead = (t: TripFields) => !!t.start && t.start > today().slice(0, t.start.length);
 export const real = () => state.trips!.filter(t => !t.idea);
 export const ideas = () => state.trips!.filter(t => t.idea);
-/** Ideas not turned down. */
-export const openIdeas = () => ideas().filter(t => t.verdict !== 'no');
-export const wanted = () => [...openIdeas(), ...real().filter(ahead)];
+export const wanted = () => [...ideas(), ...real().filter(ahead)];
 
 /* The switch: abroad or the home country. A trip through both shows in both, each with its own part. */
 export const setScope = (scope: 'abroad' | 'local') => {

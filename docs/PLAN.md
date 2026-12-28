@@ -35,7 +35,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 
 ## Features
 
-1. Ideas: cost, length, best months, yes / later / no, filters
+1. Ideas: cost, length, the good months as a strip of twelve letters, filters
 2. Packing and to-do lists, with a packing list to reuse
 3. Claude can fill in days, stays, transport, lists and the diary
 4. Today: during a trip, what is next, where to sleep, the booking code
@@ -47,5 +47,6 @@ Later: photos, mobile app (Capacitor, like the budgeting dashboard), offline, ba
 ## Decided
 
 - Anyone can create an account. Email addresses are not confirmed.
+- Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.
 - Prices are per person. Deleting marks rows, so it can be undone.
 - Dates are as precise as known: a year, a month or a day.
