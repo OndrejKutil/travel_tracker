@@ -44,7 +44,7 @@ const inUse = () => !!state.draft || !!state.spot || planner.busy() || popoverOp
 
 /** Draws again with data that came late, unless that would get in the way. */
 export function renderIfIdle() {
-  if (state.trips && !inUse()) render();
+  if (state.trips && !inUse()) render('gently');
 }
 
 let woken = false;
@@ -62,6 +62,7 @@ export async function load(show = true, polite = false, again = 0): Promise<void
   const mine = ++latest;
   const who = signInTurn();
   const sent = sends();
+  const first = !state.trips;
   const old = () => mine !== latest || who !== signInTurn();
   running++;
   try {
@@ -104,7 +105,7 @@ export async function load(show = true, polite = false, again = 0): Promise<void
   void loadWorld();
   state.dataVersion++;
   if (!state.trips?.some(t => yearsOf(t).includes(state.year))) state.year = '';
-  if (show) render();
+  if (show) render(first || 'gently');
 }
 
 /** Shows the saved copy at once, then asks the database. */
@@ -165,7 +166,7 @@ export function followOtherTabs() {
 }
 
 /** Draws the screen the address asks for. Never over a form with unsaved changes. */
-export function render(move = true) {
+export function render(move: boolean | 'gently' = true) {
   if (state.draft?.dirty || planner.dirty()) return;
   state.generation++;
   route();
@@ -174,16 +175,33 @@ export function render(move = true) {
   for (const li of document.querySelectorAll('li.here')) li.classList.remove('here');
   update();
   if (!document.getElementById('stage')?.hidden && document.getElementById('stage'))
-    drawMap(move && state.view.name !== 'shared');
+    drawMap(state.view.name !== 'shared' && move);
 }
 
 export function setFull(on: boolean) {
+  // The browser's Back closes the full map; see leaveFull.
+  if (on && !history.state?.full) history.pushState({ full: true }, '');
   document.body.classList.toggle('full', on);
   const button = document.getElementById('expand')!;
   button.lastElementChild!.textContent = button.title = on ? 'Close the map' : 'Full screen';
   for (const id of ['head', 'top', 'body']) document.getElementById(id)?.toggleAttribute('inert', on);
   map.full(on);
   if (!on) closeCard();
+}
+
+/** Closes the full map and takes its step out of the history. */
+export function leaveFull() {
+  setFull(false);
+  if (!history.state?.full) return;
+  leaving = true;
+  history.back();
+}
+let leaving = false;
+/** Whether the address event is only that step going away. */
+export function onlyLeft() {
+  const it = leaving;
+  leaving = false;
+  return it;
 }
 
 /** Marks where home is; null takes the marker away. */
@@ -197,8 +215,7 @@ export async function setHome(next: Home | null) {
   state.home = next;
   keep({ home: next });
   closeCard();
-  drawMap(false);
-  render();
+  render('gently');
   toast(next ? `Home is ${next.name}` : 'Home marker removed', () => void setHome(old));
 }
 

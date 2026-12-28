@@ -1,0 +1,124 @@
+/* The map as the stage with the content in a column at its left, and the lists of trips, places and ideas. */
+.pickers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pickers:empty { display: none; }
+.staged #body > section > .row { margin-bottom: 4px; flex-wrap: nowrap; }
+.staged #body h2 { font-size: 1.375rem; }
+.staged #body > section > h2 { margin-bottom: 8px; }
+.staged .lead { overflow-wrap: anywhere; }
+
+@media (min-width: 1000px) {
+  .staged { --col: clamp(420px, 29vw, 500px); }
+  .staged #main { display: grid; grid-template-columns: var(--col) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .staged #top, .staged #body { grid-column: 1; max-width: none; margin: 0; padding-inline: 32px 12px; }
+  .staged #body { padding-bottom: 32px; }
+  .staged #stage { grid-column: 2; grid-row: 1 / 3; position: sticky; top: var(--bar); height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); }
+  /* The sea has the colour of the page, so only the land has to fade out. */
+  .staged:not(.full) #stage::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 72px; background: linear-gradient(90deg, var(--bg), transparent); pointer-events: none; }
+  .staged #top { padding-top: 32px; padding-bottom: 8px; }
+  .staged #tools, .staged #legend, .staged #card { left: 28px; }
+  .staged #tools { right: 24px; }
+  .staged #body > section { padding-top: 24px; }
+  .staged #body > section + section { padding-top: 28px; }
+}
+@media (max-width: 999px) {
+  .staged #main { display: flex; flex-direction: column; }
+  .staged #stage { flex: none; }
+  .map-first #stage { order: -1; }
+  .map-first #top { padding-top: 24px; padding-bottom: 0; }
+}
+
+/* ---------- the next trip ---------- */
+#main #body > .next { position: relative; margin-top: 20px; padding: 16px 20px; border-radius: 18px; background: var(--raise); transition: background .15s; }
+#body > .next:hover { background: var(--tint); }
+.next h2 a { color: var(--ink); text-decoration: none; }
+.next h2 a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+.next h2 a:focus-visible { outline: 0; }
+.next h2 a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 3px; }
+.next p { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; overflow-wrap: anywhere; }
+.next .soon { font-weight: 600; }
+.next:hover .muted { color: var(--ink); }
+
+/* ---------- a new account ---------- */
+.welcome .btn { margin-top: 28px; }
+.welcome > .muted { margin-top: 20px; }
+@media (min-width: 1000px) {
+  .welcome { padding-top: 9vh; }
+  .welcome h1 { font-size: 3.5rem; line-height: 1.03; letter-spacing: -.035em; }
+  .welcome .lead { margin-top: 18px; }
+  .staged .welcome + * { margin-top: 24px; }
+}
+
+/* ---------- rows ---------- */
+.rows > li { position: relative; display: flex; align-items: baseline; gap: 4px 20px; padding: 11px 0; border-top: 1px solid var(--line); }
+.rows small { display: block; font-size: .95rem; overflow-wrap: anywhere; }
+.rows small:not(.soon) { color: var(--muted); }
+.rows .what { flex: 1; min-width: 0; }
+.rows .what > :first-child { font-size: 1.0625rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rows .what > a { color: var(--ink); }
+.rows .what > a::after { content: ""; position: absolute; inset: 0; }
+.rows .what > a:focus-visible { outline: 0; }
+.rows .what > a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 6px; }
+.rows li:hover .what > a { color: var(--blue); }
+.rows .when { flex: none; max-width: 48%; text-align: right; font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Beside the map each row keeps to two lines. */
+.staged .rows .what small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.staged .rows + .link { margin-top: 4px; }
+.rows .stars { vertical-align: -2px; }
+.rows .stars .icon { width: 16px; height: 16px; }
+
+/* ---------- trips by year ---------- */
+#body > .year { padding-top: 0; }
+#body > .year + .year { padding-top: 32px; }
+.year h2 { margin: 0; font-variant-numeric: tabular-nums; }
+.roomy .when { color: var(--ink); }
+@media (min-width: 860px) {
+  .year { display: grid; grid-template-columns: 180px minmax(0, 1fr); }
+  .year h2 { position: sticky; top: calc(var(--bar) + 4px); align-self: start; padding-top: 12px; line-height: 1.2; }
+  .rows.roomy > li { display: grid; grid-template-columns: minmax(0, 1fr) 200px 180px; gap: 24px; padding: 14px 0; }
+  .rows.roomy .when { max-width: none; }
+}
+@media (max-width: 859px) {
+  #body > .year:first-child { padding-top: 12px; }
+  #main .year h2 { margin-bottom: 10px; font-size: 1.375rem; }
+  .rows.roomy > li { flex-wrap: wrap; }
+  .rows.roomy .who { order: 1; flex: 1 0 100%; display: flex; align-items: center; gap: 14px; }
+  .rows.roomy .who:empty { display: none; }
+}
+
+/* ---------- places ---------- */
+#top > nav.chips { margin-top: 20px; }
+.chip[aria-current] .count { color: inherit; }
+.rows.few { max-width: 760px; }
+.rows.few, .rows.columns { margin-top: 8px; }
+@media (min-width: 860px) {
+  .rows.columns { columns: 2; column-gap: 64px; }
+  .rows.columns > li { break-inside: avoid; }
+}
+
+/* ---------- ideas ---------- */
+@media (min-width: 1000px) {
+  .staged:has(.idea-tools) { --col: clamp(460px, 35vw, 580px); }
+  .staged .ideas { display: block; }
+  .staged .ideas li + li { margin-top: 20px; }
+}
+
+/* ---------- the place card ---------- */
+#card:focus { outline: 0; }
+#stage:has(> #card:not([hidden])) #legend { display: none; }
+.known-trips { max-height: 168px; margin-top: 6px; overflow-y: auto; }
+.known-trips li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.known-trips .muted { flex: none; font-size: .95rem; text-align: right; }
+#map canvas:focus-visible { outline-offset: -3px; }
+
+/* ---------- how to connect Claude ---------- */
+.guide .steps { max-width: 62ch; padding: 0; list-style: none; counter-reset: step; }
+.guide .steps li { position: relative; padding: 6px 0 14px 50px; counter-increment: step; }
+.guide .steps li::before { content: counter(step); position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint); color: var(--blue); font-size: .95rem; font-weight: 700; }
+.guide .steps .address { margin: 12px 0 2px; }
+.guide .things ul { display: grid; justify-items: start; gap: 12px; }
+.guide .said { align-self: auto; max-width: 100%; padding: 14px 20px; border-radius: 20px 20px 20px 6px; font-size: 1.0625rem; }
+@media (min-width: 1000px) {
+  .guide { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 80px; align-items: start; }
+  .guide > section { grid-column: 1; }
+  .guide .things { grid-column: 2; grid-row: 1 / 4; position: sticky; top: var(--bar); }
+}

@@ -43,7 +43,7 @@ await p.fill('#length', '10'); await p.click('.good-months [aria-label=September
 await p.click('form .actions .btn'); await p.waitForSelector('text=Plan this trip');
 const g = await stored('Georgia'); assert.deepEqual([g.length_days, g.months], [10, [9, 10]]); assert(await p.isVisible('text=September to October')); assert(await p.isVisible('text=10 days'));
 await p.screenshot({ path: 'shots/ideas-one.png' });
-await go(''); assert.equal(await p.locator('.ideas >> text=Las Vegas').count(), 0, 'a no is not suggested on the first page');
+await go(''); assert.equal(await p.locator('#body >> text=Las Vegas').count(), 0, 'a no is not suggested on the first page');
 await go('ideas'); await p.screenshot({ path: 'shots/ideas-d.png', fullPage: true });
 await p.setViewportSize({ width: 1900, height: 900 }); await go('trips'); await p.screenshot({ path: 'shots/ideas-wide.png' });
 for (const width of [390, 320]) {

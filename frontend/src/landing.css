@@ -91,15 +91,9 @@
   .show-map img { height: 100%; object-fit: cover; scale: 1.7; transform-origin: 46% 46%; }
 }
 
-.asks { max-width: 62ch; margin-top: 20px; }
-.asks li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 1.125rem; }
 .guide section > p { max-width: 62ch; font-size: 1.0625rem; color: var(--muted); text-wrap: pretty; }
 .guide section { max-width: 720px; padding-top: 36px; }
 .guide section > p { margin-top: 14px; }
-.guide .steps { max-width: 62ch; }
-.guide .steps li { padding: 5px 0; }
-.guide .steps .address { margin: 10px 0 6px; }
-.guide .asks { margin-top: 0; }
 #head .in, #head .up { white-space: nowrap; }
 #head .in { padding: 0 14px; color: var(--ink); font-weight: 500; text-decoration: none; }
 #head .in:hover { color: var(--blue); }

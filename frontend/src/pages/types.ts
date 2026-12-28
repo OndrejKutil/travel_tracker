@@ -9,6 +9,9 @@ export interface Page {
   bare?: boolean;
   /** The map beside the content on a wide screen. */
   split?: boolean;
+  /** The map fills the window beside a column with the content. On a narrow screen the map comes
+      before the heading or after it. */
+  stage?: 'before' | 'after';
   /** A form that has the whole screen on a phone. */
   editing?: boolean;
   planning?: 'today' | 'day' | 'all' | 'bookings' | 'lists' | 'diary' | 'form';

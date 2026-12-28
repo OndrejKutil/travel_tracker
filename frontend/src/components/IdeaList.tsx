@@ -43,7 +43,7 @@ export function IdeaList({ ideas, level: Heading = 'h3', decide }: Props) {
           </Heading>
           {ideaSize(t) && <p className="size">{ideaSize(t)}</p>}
           {ideaWhen(t) && <p>{ideaWhen(t)}</p>}
-          <p>{listing(t)}</p>
+          {listing(t) !== t.name && <p>{listing(t)}</p>}
           {t.notes && <p className="note">{t.notes}</p>}
           <div className="row">
             {decide && <Decision trip={t} />}

@@ -74,18 +74,20 @@ export function connectClaudePage(): Page {
             then “Connectors”, and switch Travel on. Claude's free plan allows one custom connector.
           </p>
         </section>
+        <section className="things">
+          <h2>Things to ask</h2>
+          <ul>
+            {ASKS.map(ask => (
+              <li key={ask} className="said">
+                {ask}
+              </li>
+            ))}
+          </ul>
+        </section>
         <section>
           <h2>In Claude Code</h2>
           <Copy text={`claude mcp add --transport http travel ${address}`} />
           <p>Then type /mcp in Claude Code, pick travel and sign in.</p>
-        </section>
-        <section>
-          <h2>Things to ask</h2>
-          <ul className="asks">
-            {ASKS.map(ask => (
-              <li key={ask}>“{ask}”</li>
-            ))}
-          </ul>
         </section>
         <section>
           <h2>What Claude can do</h2>

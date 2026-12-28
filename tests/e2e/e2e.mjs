@@ -37,7 +37,7 @@ const B=process.env.BASE;
  // home
  await h('profile');await p.click('.setting button:has-text("Move")');await p.fill('#find','olomouc');await p.waitForSelector('#find-results [role=option]');await p.keyboard.press('Enter');await p.click('#card >> text="This is my home"');await p.waitForSelector('text=Home is Olomouc');assert.equal(last('travel_set_home').p.name,'Olomouc');await p.click('#toast button');await p.waitForSelector('text=Home is Brno');if(await p.evaluate(()=>document.body.classList.contains('full')))await p.keyboard.press('Escape');ok('home, with undo');
  // places, old links
- for(const [x,w] of [['countries','Country'],['places/peak','2,864 m'],['places/favourites','Triglav'],['country/SI','Trips']]){await h(x);await p.waitForSelector(`#main >> text=${w} >> nth=0`)}ok('places pages and old links');
+ for(const [x,w] of [['countries','Slovenia'],['places/peak','2,864 m'],['places/favourites','Triglav'],['country/SI','Trips']]){await h(x);await p.waitForSelector(`#main >> text=${w} >> nth=0`)}ok('places pages and old links');
  // idea
  await h('new-idea');await p.waitForSelector('#timing');await add('matterhorn','Peak');await p.fill('#timing','Summer');await p.click('form .actions .btn');await p.waitForSelector('text=Plan this trip');assert.equal(last('travel_save_trip').p.idea,true);
  await p.click('text=Edit idea');await p.click('text=Delete idea');await p.waitForSelector('#toast >> text=Deleted');await p.click('#toast button');await p.waitForSelector('text=Plan this trip');ok('idea, delete and undo');
