@@ -2,6 +2,8 @@
 import { groups, rollups, sum } from 'd3-array';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
+import { MapsButton } from '../../components/MapsPanel';
+import { forRide, forStay } from '../../lib/maps';
 import { brief, daysFrom, addDays, money, range } from '../../lib/format';
 import { beds, choose, letters, nights, planOf, riding, setStatus, stayNights } from '../../lib/planner/data';
 import { href, refresh, ui } from '../../lib/planner/screen';
@@ -108,6 +110,7 @@ function StayTicket({ trip: t, stay: s }: { trip: Trip; stay: Stay }) {
             I booked it
           </button>
         )}
+        <MapsButton asked={forStay(s)} />
         <a className="pill" href={href(t, 'stay', s.id)}>
           Edit stay
         </a>
@@ -160,6 +163,7 @@ function RideTicket({ trip: t, ride: x }: { trip: Trip; ride: Transport }) {
             I booked it
           </button>
         )}
+        <MapsButton asked={forRide(x)} />
         <a className="pill" href={href(t, 'transport', x.id)}>
           Edit transport
         </a>

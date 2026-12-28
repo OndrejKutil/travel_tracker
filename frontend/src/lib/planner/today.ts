@@ -1,7 +1,7 @@
 /* What matters now, during a trip. */
 import { timeNow, today } from '../format';
-import type { MaybePoint, Stay, Trip } from '../types';
-import { entries, exact, placed, planOf, type Entry } from './data';
+import type { Trip } from '../types';
+import { entries, exact, planOf, type Entry } from './data';
 
 /* Whoever writes about the day past midnight stays on that day until they are done. */
 let held: string | null = null;
@@ -58,20 +58,3 @@ export function momentOf(t: Trip, day: string, at = day === today() ? timeNow() 
     .sort()[0];
   return { current, next: plain ? null : (sorted[0] ?? null), rest: plain ? sorted : sorted.slice(1), until };
 }
-
-/** Opens the maps app of the phone, or its page, with the way there. */
-const way = (p: MaybePoint, name: string) =>
-  placed(p) || name
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(placed(p) ? `${p.lat},${p.lon}` : name)}`
-    : null;
-/** Where to be for it: for a drive that is where it goes, for other transport where it leaves from. */
-export function wayTo(e: Entry): { to: string; href: string } | null {
-  if (e.type === 'item') return placed(e.x) ? { to: e.x.title, href: way(e.x, '')! } : null;
-  const x = e.x;
-  const [to, p] =
-    x.way === 'car'
-      ? [x.to_name, { lat: x.to_lat, lon: x.to_lon }]
-      : [x.from_name, { lat: x.from_lat, lon: x.from_lon }];
-  return { to, href: way(p, to)! };
-}
-export const wayToBed = (s: Stay) => way(s, s.place && (s.place === s.name ? s.place : `${s.name}, ${s.place}`));

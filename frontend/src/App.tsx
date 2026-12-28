@@ -1,10 +1,14 @@
 import { here } from './lib/address';
 import { Fragment, useLayoutEffect } from 'react';
+import { Icon } from './components/Icon';
+import { MapsPanel } from './components/MapsPanel';
 import { Header } from './components/Header';
 import { MapStage } from './components/MapStage';
 import { Skip } from './components/Skip';
 import { Toast } from './components/Toast';
 import { load } from './lib/app';
+import { plural } from './lib/format';
+import { pending } from './lib/planner/outbox';
 import { shared } from './lib/shared';
 import { state } from './lib/state';
 import { usePage } from './lib/store';
@@ -51,6 +55,26 @@ function title(key: string) {
   return TITLES[name];
 }
 
+/** What to know without a connection: how old the copy is, or how much waits. */
+function OfflineLine() {
+  const n = pending();
+  const { at } = state.stale!;
+  const old = at && new Date(at).toDateString() !== new Date().toDateString();
+  const when =
+    at &&
+    new Date(at).toLocaleString('en-GB', {
+      ...(old && { day: 'numeric', month: 'short' }),
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  return (
+    <p className="no-net" role="status">
+      <Icon name="offline" />
+      {n ? `Offline, ${plural(n, 'change')} to send later` : `Offline${when ? `, your copy from ${when}` : ''}`}
+    </p>
+  );
+}
+
 /** Shown over the page while the database cannot be reached. */
 function Notice() {
   const at = state.stale!.at;
@@ -88,9 +112,10 @@ export function App() {
     <>
       <Skip to="main">Skip the menu</Skip>
       <Header />
+      {state.trips && state.stale?.offline && state.view.name !== 'shared' && <OfflineLine />}
       <main id="main" tabIndex={-1}>
         <div id="top" className={page.bare ? undefined : 'wide'}>
-          {state.trips && state.stale && state.view.name !== 'shared' && <Notice />}
+          {state.trips && state.stale && !state.stale.offline && state.view.name !== 'shared' && <Notice />}
           <Fragment key={page.key}>{page.top}</Fragment>
         </div>
         <MapStage shown={!!page.map} skip={!!page.body} />
@@ -99,6 +124,7 @@ export function App() {
         </div>
       </main>
       <div id="tip" hidden />
+      <MapsPanel />
       <Toast />
     </>
   );

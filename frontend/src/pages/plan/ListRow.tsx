@@ -3,6 +3,7 @@ import { DateField } from '../../components/DateField';
 import { Icon } from '../../components/Icon';
 import { range, today } from '../../lib/format';
 import { change, flushLists, keyOf, open as openRows, remove, reorder, tick, unsaved } from '../../lib/planner/lists';
+import { waitingIds } from '../../lib/planner/outbox';
 import { refresh, ui } from '../../lib/planner/screen';
 import type { ListItem } from '../../lib/types';
 
@@ -24,6 +25,7 @@ export function Check({ item: x }: { item: ListItem }) {
 
 export function Due({ item: x }: { item: ListItem }): ReactNode {
   if (unsaved(x)) return <small className="bad">Not saved</small>;
+  if (waitingIds('travel_list_save').has(x.id)) return <small>Saved on this device</small>;
   if (!x.due) return null;
   const now = today();
   if (x.due === now) return <small>Today</small>;

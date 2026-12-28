@@ -4,12 +4,13 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { greatest, least, rollup } from 'd3-array';
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
-import { CurrencyMenu } from '../components/Menu';
+import { CurrencyMenu, Menu } from '../components/Menu';
 import { emailNow, rpc } from '../lib/api';
 import { findHome, keep, leave, setHome, signOut } from '../lib/app';
 import { downloadTrips } from '../lib/download';
 import { far, km, plural, uniq } from '../lib/format';
 import { connectGoogle, googleOf } from '../lib/google';
+import { APPS, choices, fixApp, fixedApp, type MapsApp } from '../lib/maps';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
@@ -155,6 +156,27 @@ function CurrencyRow() {
   return (
     <Row icon="money" name="Currency" value={`${currency}, for new trips`}>
       <CurrencyMenu value="Change" current={currency} className="link" onPick={c => void pick(c)} />
+    </Row>
+  );
+}
+
+function MapsRow() {
+  const app = fixedApp();
+  const pick = (next: MapsApp | null) => {
+    fixApp(next);
+    update();
+  };
+  return (
+    <Row icon="directions" name="Maps" value={app ? `Opens ${APPS[app]}` : 'Ask every time'}>
+      <Menu
+        face={<span>Change</span>}
+        label="Change the maps app"
+        className="link"
+        items={[
+          { label: 'Ask every time', current: !app, pick: () => pick(null) },
+          ...choices().map(a => ({ label: APPS[a], current: a === app, pick: () => pick(a) })),
+        ]}
+      />
     </Row>
   );
 }
@@ -334,6 +356,7 @@ function Settings() {
         <ul>
           <HomeRow />
           <CurrencyRow />
+          <MapsRow />
         </ul>
       </section>
       <section>

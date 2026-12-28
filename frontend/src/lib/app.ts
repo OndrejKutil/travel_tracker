@@ -1,19 +1,21 @@
 /* Loading, signing out, and what is on screen. */
 import { here } from './address';
 import { closeCard } from './spot';
-import { accountNow, forget, logout, rpc, SignedOut, signedIn, signInTurn, wake } from './api';
+import { accountNow, forget, logout, Offline, rpc, SignedOut, signedIn, signInTurn, wake } from './api';
 import { drawMap } from './mapView';
 import { loadWorld, map } from './map';
 import { planner } from './planner/screen';
-import { forgetPlans, loadPlans } from './planner/data';
-import { diaryUnsaved, forgetDiary, loadDiary } from './planner/diary';
+import { forgetPlans, knownRows, loadPlans } from './planner/data';
+import { diaryUnsaved, forgetDiary, loadDiary, sentLater } from './planner/diary';
 import { sends, settled } from './planner/line';
-import { forgetLists, loadLists } from './planner/lists';
+import { forgetLists, knownItems, loadLists } from './planner/lists';
+import { forgetOutbox, pending, sendAll, waits, type Sent } from './planner/outbox';
 import { nav, route } from './router';
 import { state } from './state';
 import { storage } from './storage';
 import { update } from './store';
 import { toast } from './toast';
+import { plural } from './format';
 import { yearsOf } from './trips';
 import type { DiaryDay, Home, ListItem, PlanRow, Profile, Trip } from './types';
 
@@ -36,6 +38,38 @@ function takeCopy(copy: Copy) {
   loadPlans(copy.plans);
   loadLists(copy.lists);
   loadDiary(copy.diary);
+}
+
+/** A change could not be sent and waits: the page says so. */
+export function wentOffline() {
+  retryLater();
+  if (state.stale?.offline) return;
+  state.stale = { at: savedCopy()?.at, why: 'you are offline', offline: true };
+  setTimeout(update);
+}
+/* The browser does not always notice that the connection is back. */
+let retry: ReturnType<typeof setTimeout> | undefined;
+function retryLater() {
+  clearTimeout(retry);
+  retry = setTimeout(() => {
+    if (!state.trips || (!state.stale?.offline && !waits())) return;
+    if (document.hidden || !navigator.onLine) return retryLater();
+    void load(true, true);
+  }, 20000);
+}
+/** Sends what waited. The page keeps showing its own copy until all of it is there. */
+async function sendWaiting(): Promise<Sent | null> {
+  if (!waits()) return null;
+  if (!state.trips) {
+    const copy = savedCopy();
+    if (copy) takeCopy(copy);
+  }
+  return sendAll(() => ({ ...knownRows(), list: knownItems() }));
+}
+function tell(sent: Sent) {
+  if (sent.refused.length) toast(`${plural(sent.refused.length, 'change')} could not be saved: ${sent.refused[0]}`);
+  else if (sent.saved) toast(`${plural(sent.saved, 'change')} saved`);
+  for (const d of sent.diary) sentLater(d.trip, d.day, d.before);
 }
 
 const popoverOpen = () => !!document.querySelector(':popover-open');
@@ -61,11 +95,15 @@ export const catchUp = () => {
 export async function load(show = true, polite = false, again = 0): Promise<void> {
   const mine = ++latest;
   const who = signInTurn();
-  const sent = sends();
   const first = !state.trips;
+  let sent = sends();
   const old = () => mine !== latest || who !== signInTurn();
   running++;
   try {
+    const waited = await sendWaiting();
+    if (waited) tell(waited);
+    if (old()) return;
+    sent = sends();
     const [trips, home, plans, lists, diary, profile] = await Promise.all([
       rpc<Trip[]>('travel_data'),
       rpc<Home | null>('travel_home'),
@@ -81,7 +119,14 @@ export async function load(show = true, polite = false, again = 0): Promise<void
       return old() ? undefined : await load(show, polite, again + 1);
     }
     missed = polite && !!state.trips && inUse();
-    if (missed) return;
+    if (missed) {
+      // The answer has to wait, but the connection is back.
+      if (state.stale) {
+        state.stale = null;
+        update();
+      }
+      return;
+    }
     Object.assign(state, { trips, home, profile, stale: null });
     loadPlans(plans);
     loadLists(lists);
@@ -94,7 +139,8 @@ export async function load(show = true, polite = false, again = 0): Promise<void
     if (e instanceof SignedOut) return signOut(true);
     const copy = savedCopy();
     if (!state.trips && copy) takeCopy(copy);
-    state.stale = { at: copy?.at, why: (e as Error).message };
+    state.stale = { at: copy?.at, why: (e as Error).message, offline: e instanceof Offline };
+    if (state.stale.offline || waits()) retryLater();
     if (polite && state.trips && inUse()) {
       missed = true;
       return;
@@ -123,6 +169,7 @@ export function signOut(expired = false) {
   forgetPlans();
   forgetLists();
   forgetDiary(expired);
+  forgetOutbox(expired);
   planner.forget();
   Object.assign(state, {
     ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },
@@ -140,6 +187,13 @@ export function signOut(expired = false) {
 export async function leave(sure = false) {
   planner.flush();
   await Promise.race([settled(), new Promise(done => setTimeout(done, 3000))]);
+  const n = pending();
+  if (n && !sure)
+    return toast(
+      `${plural(n, 'change')} not sent yet. Signing out would lose ${n > 1 ? 'them' : 'it'}.`,
+      () => void leave(true),
+      'Sign out anyway',
+    );
   if (diaryUnsaved() && !sure)
     return toast(
       'Your diary is not saved yet, and signing out would lose it.',

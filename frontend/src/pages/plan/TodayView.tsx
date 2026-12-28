@@ -1,12 +1,14 @@
 /* During a trip: what is next, the rest of the day, tonight, what is due, tomorrow and the diary. */
 import { useEffect } from 'react';
 import { Icon } from '../../components/Icon';
+import { MapsButton } from '../../components/MapsPanel';
 import { addDays, dow, today } from '../../lib/format';
 import { beds, daysOf, entries, nags, nights, options, riding, type Entry } from '../../lib/planner/data';
+import { forItem, forRide, forStay, type Asked } from '../../lib/maps';
 import { textOf } from '../../lib/planner/diary';
 import { due, keyOf } from '../../lib/planner/lists';
 import { href, jump, refresh, ui } from '../../lib/planner/screen';
-import { hold, momentOf, wayTo, wayToBed } from '../../lib/planner/today';
+import { hold, momentOf } from '../../lib/planner/today';
 import type { Transport, Trip } from '../../lib/types';
 import { DiaryField } from './DiaryField';
 import { entryTitle } from './DayView';
@@ -33,22 +35,8 @@ function useMoment(until: string, day: string) {
 const arrival = (x: Transport) =>
   x.arrives_at && `arrives ${x.arrives_at}${x.arrives_on! > x.leaves_on ? ' the next day' : ''}`;
 
-function Way({ to, link, big }: { to: string; link: string | null; big?: boolean }) {
-  if (!link) return null;
-  return (
-    <a
-      className={big ? 'btn' : 'round'}
-      href={link}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Directions to ${to}`}
-      title={`Directions to ${to}`}
-    >
-      <Icon name="directions" />
-      {big && 'Directions'}
-    </a>
-  );
-}
+const asked = (e: Entry) => (e.type === 'item' ? forItem(e.x) : forRide(e.x));
+const Way = ({ to }: { to: Asked | null }) => <MapsButton asked={to} className="round" children={null} />;
 
 /** Numbers and codes, to show at a counter. */
 function Ticket({ ride: x }: { ride: Transport }) {
@@ -75,7 +63,6 @@ const about = (e: Entry) =>
   e.type === 'transport' ? [WAY[e.x.way][0], arrival(e.x)].filter(Boolean).join(', ') : e.x.notes.trim();
 
 function Line({ trip: t, day, entry: e }: { trip: Trip; day: string; entry: Entry }) {
-  const to = wayTo(e);
   return (
     <li>
       <div className="now-row">
@@ -93,7 +80,7 @@ function Line({ trip: t, day, entry: e }: { trip: Trip; day: string; entry: Entr
           <b>{entryTitle(e)}</b>
           {about(e) && <small>{about(e).split('\n')[0]}</small>}
         </a>
-        {to && <Way to={to.to} link={to.href} />}
+        <Way to={asked(e)} />
       </div>
       {e.type === 'transport' && <Ticket ride={e.x} />}
     </li>
@@ -132,7 +119,7 @@ function Tonight({ trip: t, day }: { trip: Trip; day: string }) {
               .join(', ')}
           </small>
         </a>
-        <Way to={bed.name} link={wayToBed(bed)} />
+        <Way to={forStay(bed)} />
       </div>
       {bed.notes && <p className="text">{bed.notes}</p>}
       {/^https?:\/\//i.test(bed.link) && (
@@ -164,7 +151,6 @@ export function TodayView({ trip: t, day }: { trip: Trip; day: string }) {
   useMoment(until, day);
   const todos = due(t);
   const yesterday = addDays(day, -1);
-  const to = next && wayTo(next);
   const empty = !entries(t, day).length;
   return (
     <div className="now">
@@ -175,7 +161,7 @@ export function TodayView({ trip: t, day }: { trip: Trip; day: string }) {
               <b>{`Now: ${entryTitle(current)}`}</b>
               {current.type === 'transport' && <small>{about(current)}</small>}
             </p>
-            {current.type === 'item' && wayTo(current) && <Way to={wayTo(current)!.to} link={wayTo(current)!.href} />}
+            {current.type === 'item' && <Way to={forItem(current.x)} />}
           </div>
           {current.type === 'transport' && <Ticket ride={current.x} />}
         </section>
@@ -188,7 +174,9 @@ export function TodayView({ trip: t, day }: { trip: Trip; day: string }) {
             </h2>
             {about(next) && <p className="text">{about(next)}</p>}
             {next.type === 'transport' && <Ticket ride={next.x} />}
-            {to && <Way big to={to.to} link={to.href} />}
+            <MapsButton asked={asked(next)} className="btn">
+              Directions
+            </MapsButton>
           </>
         ) : (
           empty && (
