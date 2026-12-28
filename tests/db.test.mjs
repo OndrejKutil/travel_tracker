@@ -44,6 +44,25 @@ assert.equal(await me('travel_share', { p_trip: trip, p_on: true }), token); ass
 await me('travel_share', { p_trip: trip, p_on: false }); assert.equal(await nobody('travel_shared', { p_token: token }), null);
 assert.notEqual(await me('travel_share', { p_trip: trip, p_on: true }), token); ok('a shared trip hides codes, prices, notes and people, and stops when turned off');
 
+{ // field by field: what the Share panel promises. Something new here has to be written there too.
+  const own = await me('travel_share', { p_trip: trip, p_on: true }), look = () => nobody('travel_shared', { p_token: own }), fields = x => Object.keys(x).sort().join(' ');
+  const rental = await me('travel_plan_save', { p_trip: trip, p_type: 'transport', p: { way: 'car', from_name: 'Bled', to_name: 'Bohinj', leaves_on: '2027-07-02', number: 'Rental, 1AB 2345' } });
+  await me('travel_plan_save', { p_trip: trip, p_type: 'transport', p: { id: ride, number: 'EC 151', terminal: 'Platform 9', baggage: 'Two bags' } });
+  await me('travel_plan_arrange', { p_trip: trip, p_day: '2027-07-02', p_keys: [`transport:${rental}`, `item:${item}`] });
+  const now = await look();
+  assert.equal(fields(now), 'end items name start stays stops transport');
+  assert.equal(fields(now.stops[0]), 'area arrived arrived_by city country kind lat left lon');
+  assert.equal(fields(now.items[0]), 'area at day kind lat lon position title');
+  assert.equal(fields(now.stays[0]), 'check_in check_out lat lon name place');
+  assert.equal(fields(now.transport[0]), 'arrives_at arrives_on from_lat from_lon from_name leaves_at leaves_on number position to_lat to_lon to_name way');
+  assert.deepEqual(now.transport.map(x => x.number), ['EC 151', '']); assert(now.transport[1].position < now.items[0].position);
+  for (const hidden of ['1AB', 'Platform 9', 'Two bags']) assert(!JSON.stringify(now).includes(hidden), hidden);
+  await me('travel_set_deleted', { p_trips: [trip], p_stops: [], p_deleted: true }); assert.equal(await look(), null);
+  await me('travel_set_deleted', { p_trips: [trip], p_stops: [], p_deleted: false }); assert.equal((await look()).name, 'Alps');
+  await me('travel_plan_set_deleted', { p_type: 'transport', p_id: rental, p_deleted: true }); assert.equal((await look()).transport.length, 1);
+  ok('a shared trip shows the fields it promises and no other, in the order of the plan, and not while deleted');
+}
+
 await me('travel_update_trip', { p_id: trip, p: { verdict: 'yes', months: [9, 5, 5], length_days: 4 } });
 assert.deepEqual((({ verdict, months, length_days }) => [verdict, months, length_days])((await me('travel_data')).find(t => t.id === trip)), ['yes', [5, 9], 4]);
 await no(me('travel_update_trip', { p_id: trip, p: { months: [13] } })); await no(me('travel_update_trip', { p_id: trip, p: { verdict: 'maybe' } }));

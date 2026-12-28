@@ -184,6 +184,16 @@ async function visitor<T = unknown>(path: string, body: object): Promise<T> {
   return read<T>(r);
 }
 
+/** A shared trip, asked for as nobody, also when someone is signed in here. */
+export async function sharedTrip<T>(token: string): Promise<T> {
+  const r = await call(`${CONFIG.supabaseUrl}/rest/v1/rpc/travel_shared`, {
+    method: 'POST',
+    headers: { apikey: CONFIG.supabaseKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_token: token }),
+  });
+  return read<T>(r);
+}
+
 /** Asks for the password reset mail. */
 export const recover = (email: string) => visitor('/recover', { email });
 

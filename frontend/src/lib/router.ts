@@ -51,7 +51,8 @@ export function route() {
   const [name, id, sub, arg] = here().slice(1).split('/');
   state.draft = null;
   const trip = state.trips?.find(t => t.id === +id);
-  if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
+  if (name === 'shared') state.view = { name, id };
+  else if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
   else if (name === 'country' && visitedEver(id)) state.view = { name, id };
   else if (name === 'trip' && trip) state.view = { name, id: trip.id, sub: trip.idea ? undefined : sub, arg };
   else if (name === 'plan' && trip) state.view = { name: 'trip', id: trip.id };
@@ -78,7 +79,7 @@ export function route() {
       stops: [],
     };
   } else {
-    const plain = ['trips', 'places', 'ideas', 'profile', 'claude'].includes(name)
+    const plain = ['trips', 'places', 'ideas', 'profile', 'claude', 'privacy', 'terms'].includes(name)
       ? name
       : HOME.includes(name)
         ? 'home'

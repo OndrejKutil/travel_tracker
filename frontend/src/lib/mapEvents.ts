@@ -4,11 +4,12 @@ import { gently } from './dom';
 import { openCard } from './spot';
 import { plural } from './format';
 import { planner } from './planner/screen';
+import { sharedEvents } from './shared';
 import { state } from './state';
 import { countryName, keyOf, plansFor, regionName, regionVisits, tripsAt, visits } from './trips';
 import type { MapEvents } from '../map/map';
 
-export const mapEvents: MapEvents = {
+const own: MapEvents = {
   onCountry: c => {
     if (!c || !state.trips || state.draft || planner.dirty()) return false;
     if (visits(c).length) go(`/country/${c}`);
@@ -61,5 +62,21 @@ export const mapEvents: MapEvents = {
       const city = key.split('|')[1];
       return l.length ? `${city}, ${l.length === 1 ? l[0].name : plural(l.length, 'trip')}` : city;
     },
+  },
+};
+
+const now = () => (state.view.name === 'shared' ? sharedEvents : own);
+export const mapEvents: MapEvents = {
+  onCountry: c => now().onCountry(c),
+  onRegion: id => now().onRegion(id),
+  onPlace: key => now().onPlace(key),
+  onPlan: key => now().onPlan(key),
+  onSpot: p => now().onSpot(p),
+  onHome: () => now().onHome(),
+  tipText: {
+    region: id => now().tipText.region(id),
+    home: () => now().tipText.home(),
+    country: c => now().tipText.country(c),
+    place: key => now().tipText.place(key),
   },
 };

@@ -133,6 +133,8 @@ export function landingPage(): Page {
             <span>Maps: OpenStreetMap, OpenMapTiles, OpenFreeMap</span>
             <a href="https://github.com/OndrejKutil/travel_tracker">Source code</a>
             <a href="/licenses.txt">Licences</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
           </div>
         </footer>
       </div>

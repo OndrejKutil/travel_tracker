@@ -3,12 +3,14 @@ import { pairs } from 'd3-array';
 import { map, type MapPlace, type Target } from './map';
 import { uniq } from './format';
 import { planner } from './planner/screen';
+import { drawShared } from './shared';
 import { state } from './state';
 import { ahead, been, homeCountry, hasRegions, inCurrentScope, isLocal, keyOf, regionsBeen, wanted } from './trips';
 import type { Point, Stop } from './types';
 
 export function drawMap(move: boolean) {
   const { view, trips, draft, home, scope, year } = state;
+  if (view.name === 'shared') return drawShared(move);
   const list = trips ? been() : [];
   const one = view.name === 'trip' ? trips?.find(t => t.id === view.id) : undefined;
   const legend = document.getElementById('legend')!;

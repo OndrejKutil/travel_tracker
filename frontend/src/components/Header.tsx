@@ -18,6 +18,9 @@ const TAB: Partial<Record<string, string>> = {
   ideas: '/ideas',
   profile: '',
   claude: '',
+  privacy: '',
+  terms: '',
+  shared: '',
   missing: '',
 };
 
