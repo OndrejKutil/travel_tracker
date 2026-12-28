@@ -79,7 +79,6 @@ function Top() {
         label={`A globe with the ${plural(been.length, 'country', 'countries')} you have been to`}
         been={been}
         want={want}
-        spin={0.004}
         rotate={[-6, -36]}
         press={c => {
           if (been.includes(c) || want.includes(c)) location.hash = `country/${c}`;

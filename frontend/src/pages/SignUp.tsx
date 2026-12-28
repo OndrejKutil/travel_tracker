@@ -1,14 +1,13 @@
 /* Create an account and go straight in. Should the server want the address confirmed first: "Check your email". */
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Globe } from '../components/Globe';
+import { Beside } from '../components/Beside';
 import { ResendButton } from '../components/ResendButton';
 import { HttpError, signUp } from '../lib/api';
 import { enter } from '../lib/enter';
 import { picked } from '../lib/picked';
 import { state } from '../lib/state';
 import { countryName } from '../lib/trips';
-import { wide } from './Landing';
 
 interface Problem {
   field: 'email' | 'pass' | 'form';
@@ -27,25 +26,6 @@ function problemOf(x: unknown): Problem {
   if (x.status === 429) return { field: 'form', message: 'Too many tries. Wait a minute and try again.' };
   if (x.code === 'signup_disabled') return { field: 'form', message: 'New accounts are closed right now.' };
   return { field: 'form', message: `Not created: ${x.message}` };
-}
-
-/** The form, with the pressed countries on the globe beside it, or under it on a phone. */
-function Beside({ children }: { children: ReactNode }) {
-  const [mine] = useState(picked);
-  return (
-    <div className="signup">
-      <div>{children}</div>
-      <Globe
-        label={mine.length ? `A globe with ${mine.map(countryName).join(', ')}` : 'A globe'}
-        been={mine}
-        routes={mine.slice(1).map((to, i) => ({ from: mine[i], to }))}
-        spin={0.0022}
-        rotate={[18, -44]}
-        radius={(w, h) => (wide(w) ? Math.min(h * 0.7, w * 0.42) : w * 0.62)}
-        center={(w, h) => (wide(w) ? [w * 0.86, h * 0.6] : [w * 0.62, w * 0.62 + 12])}
-      />
-    </div>
-  );
 }
 
 export function SignUpPage() {

@@ -1,5 +1,6 @@
 /* Sign in, ask for a reset mail, and set a new password after following it. Creating an account is in SignUp.tsx. */
 import { useState, type FormEvent } from 'react';
+import { Beside } from '../components/Beside';
 import { ResendButton } from '../components/ResendButton';
 import { enter } from '../lib/enter';
 import { load } from '../lib/app';
@@ -130,7 +131,7 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
 
 export function SignInPage({ reset }: { reset?: boolean }) {
   return (
-    <div className="narrow">
+    <Beside>
       <h1>Your travels</h1>
       <p className="lead">{state.expired ? 'You were signed out. Sign in again.' : 'Sign in to see your trips.'}</p>
       {state.linkExpired && (
@@ -145,7 +146,7 @@ export function SignInPage({ reset }: { reset?: boolean }) {
           Create account
         </a>
       </p>
-    </div>
+    </Beside>
   );
 }
 
@@ -202,7 +203,7 @@ export function NewPasswordForm({ onDone, label = 'Save password', look = 'btn' 
 
 export function NewPasswordPage() {
   return (
-    <div className="narrow">
+    <Beside>
       <h1>Set a new password</h1>
       <NewPasswordForm
         onDone={async () => {
@@ -213,6 +214,6 @@ export function NewPasswordPage() {
           toast('Your password is changed');
         }}
       />
-    </div>
+    </Beside>
   );
 }

@@ -1,11 +1,12 @@
 // Runs the page's tests, each against its own servers: node run.mjs [name ...]. Build the frontend first.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { readdirSync, mkdirSync } from 'node:fs';
+import { existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url)), backend = fileURLToPath(new URL('../backend', import.meta.url));
-const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const win = process.platform === 'win32', own = `${backend}/.venv/${win ? 'Scripts/python.exe' : 'bin/python'}`;
+const python = process.env.PYTHON || (existsSync(own) ? own : win ? 'python' : 'python3');
 const port = () => new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 const start = (cmd, args, opts) => spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opts });
 const until = async url => { for (let i = 0; i < 120; i++) { try { await fetch(url); return; } catch { await new Promise(r => setTimeout(r, 250)); } } throw new Error(`${url} did not start`); };

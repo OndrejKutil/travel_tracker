@@ -1,4 +1,5 @@
 /* The globe: countries that can be pressed, drawn on a canvas without any map service.
+   It draws only when something changes: drawing all the time makes a laptop hot.
    Fetched only where it is shown. */
 import { geoArea, geoCentroid, geoContains, geoDistance, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
@@ -18,8 +19,6 @@ export interface GlobeOptions {
   been?: string[];
   want?: string[];
   routes?: Route[];
-  /** Degrees a millisecond. */
-  spin?: number;
   rotate?: [number, number];
   /** In pixels, from the size of the canvas. */
   radius?: (w: number, h: number) => number;
@@ -99,7 +98,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
   let seen = true;
   let speed = 0;
   let goal: Spot | null = null;
-  let restUntil = 0;
   let drag: { x: number; y: number; from: [number, number]; t: number; far: number; lastX: number } | null = null;
 
   const p = geoOrthographic()
@@ -114,7 +112,8 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     if (!w || !h) return;
-    const sharp = Math.min(devicePixelRatio || 1, 2);
+    // Never more than 4 million pixels, so that dragging stays light on a big screen.
+    const sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)));
     canvas.width = w * sharp;
     canvas.height = h * sharp;
     x.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -184,7 +183,7 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
     }
   }
   /** Turns it a little. True while it is moving. */
-  function move(now: number, dt: number) {
+  function move(dt: number) {
     const [a, b] = p.rotate();
     if (goal) {
       const k = calm.matches ? 1 : 1 - Math.exp(-dt / 220);
@@ -199,14 +198,12 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
       speed *= Math.exp(-dt / 400);
       return true;
     }
-    if (!o.spin || hot) return false;
-    if (now > restUntil) p.rotate([a + dt * o.spin, b]);
-    return true;
+    return false;
   }
   function draw(now: number) {
     frame = 0;
     if (!w || !h) return;
-    let more = move(now, Math.min(50, Math.max(0, now - last)));
+    let more = move(Math.min(50, Math.max(0, now - last)));
     last = now;
     x.clearRect(0, 0, w, h);
     x.beginPath();
@@ -330,7 +327,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
       if (!drag || !e.isPrimary) return;
       const { far } = drag;
       drag = null;
-      restUntil = performance.now() + 6000;
       canvas.style.cursor = '';
       const id = far <= 5 && e.type === 'pointerup' ? at(e) : null;
       if (id) o.press!(id);
@@ -371,7 +367,6 @@ export async function createGlobe(canvas: HTMLCanvasElement, o: GlobeOptions): P
       if (!c) return;
       goal = [-c[0], Math.max(-60, Math.min(60, -c[1] * 0.8))];
       speed = 0;
-      restUntil = performance.now() + 6000;
       wake();
     },
     has: id => middle.has(id),
