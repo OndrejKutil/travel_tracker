@@ -9,7 +9,7 @@ const until = async (what, fn) => { for (let i = 0; i < 40; i++) { if (await fn(
 const field = day => `[data-focus="diary-${day}"]`;
 
 const p = await open({ viewport: { width: 1360, height: 900 } }, 'trip/12');
-await p.click('text=Diary'); assert.equal(new URL(p.url()).pathname, '/trip/12/diary');
+await p.click('text=Diary'); assert.equal(new URL(p.url()).pathname, '/trip/12/diary'); await p.waitForSelector('.diary-day h2');
 assert.deepEqual(await p.$$eval('.diary-day h2', x => x.map(y => y.textContent)), ['Sunday 3 May', 'Monday 4 May', 'Tuesday 5 May', 'Wednesday 6 May', 'Thursday 7 May']);
 await p.fill(field('2026-05-04'), 'Tram 28 to the end.'); await p.waitForSelector('text="Saved"'); assert.equal(await text(p, 12, '2026-05-04'), 'Tram 28 to the end.'); ok('a finished trip has its diary one press away, and it saves itself');
 
