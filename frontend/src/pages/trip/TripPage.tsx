@@ -3,6 +3,7 @@ import { greatest, pairs, sum } from 'd3-array';
 import { Fragment, type ReactNode } from 'react';
 import { Decision } from '../../components/IdeaList';
 import { Icon } from '../../components/Icon';
+import { ShareButton } from '../../components/ShareButton';
 import { Stars } from '../../components/Stars';
 import { gently } from '../../lib/dom';
 import { far, km, metres, money, plural, range } from '../../lib/format';
@@ -142,6 +143,7 @@ export function tripPage(): Page {
             <Icon name="edit" />
             {t.idea ? 'Edit idea' : 'Edit trip'}
           </a>
+          {!t.idea && <ShareButton trip={t} />}
           {!t.idea && planner.has(t) && (
             <a className="pill" href={`/trip/${t.id}/day`}>
               <Icon name="calendar" />

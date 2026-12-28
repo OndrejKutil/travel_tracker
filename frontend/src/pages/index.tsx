@@ -5,9 +5,11 @@ import { state } from '../lib/state';
 import { connectClaudePage } from './ConnectClaude';
 import { homePage } from './Home';
 import { ideasPage } from './Ideas';
+import { privacyPage, termsPage } from './Legal';
 import { countryPage, regionPage, tripsPage } from './Lists';
 import { placesPage } from './Places';
 import { profilePage } from './Profile';
+import { sharedPage } from './Shared';
 import { NewPasswordPage } from './SignIn';
 import { editPage } from './trip/TripForm';
 import { tripPage } from './trip/TripPage';
@@ -57,16 +59,19 @@ const VIEWS = {
   edit: () => (state.form ? editPage(state.form) : homePage()),
   profile: profilePage,
   claude: connectClaudePage,
+  privacy: privacyPage,
+  terms: termsPage,
+  shared: sharedPage,
   missing,
 };
 
 export type Screen = Page & { key: string };
 
-/** Null for a visitor who is not signed in: App.tsx says what they get. */
+/** Null for a visitor who is not signed in, except on the pages for everyone: App.tsx says what they get. */
 export function currentPage(): Screen | null {
   if (state.recovery) return { key: 'password', bare: true, top: <NewPasswordPage /> };
-  if (state.trips) {
-    const { name, id, sub } = state.view;
+  const { name, id, sub } = state.view;
+  if (state.trips || ['privacy', 'terms', 'shared'].includes(name)) {
     return { key: `${name}/${id ?? ''}/${sub ?? ''}`, ...VIEWS[name]() };
   }
   if (!signedIn()) return null;

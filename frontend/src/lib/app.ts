@@ -114,7 +114,8 @@ export function signOut(expired = false) {
     ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },
     profile: { name: '', currency: 'CZK' },
   });
-  if (!expired) {
+  // Whoever reads a shared trip stays there when another tab signs out.
+  if (!expired && state.view.name !== 'shared') {
     history.replaceState(null, '', '/');
     nav.here = here();
   }
@@ -153,7 +154,8 @@ export function render(move = true) {
   closeCard(false);
   for (const li of document.querySelectorAll('li.here')) li.classList.remove('here');
   update();
-  if (!document.getElementById('stage')?.hidden && document.getElementById('stage')) drawMap(move);
+  if (!document.getElementById('stage')?.hidden && document.getElementById('stage'))
+    drawMap(move && state.view.name !== 'shared');
 }
 
 export function setFull(on: boolean) {
