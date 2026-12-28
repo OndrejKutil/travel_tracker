@@ -1,5 +1,6 @@
 import CoreText
 import SwiftUI
+import WidgetKit
 
 /// The website's colours (frontend/src/style.css) and its font.
 extension Color {
@@ -10,6 +11,22 @@ extension Color {
     static let ink = Color(hex: 0xE3E8EE), muted = Color(hex: 0xA3AFBD), sky = Color(hex: 0xA9C7E0), onSky = Color(hex: 0x1A222C)
     static let tint = Color(hex: 0x34495A), bad = Color(hex: 0xF0A8A0)
     static let been = Color(hex: 0x6F9BBD), dim = Color(hex: 0x3A4B5B), want = Color(hex: 0xA3AD5C), wish = Color(hex: 0xD3DC95)
+}
+
+/// On a clear or tinted home screen iOS keeps only how see-through a colour is and paints everything in one. So there
+/// each colour becomes white of some strength, and what is only there to be dark disappears.
+struct Paint: ShapeStyle {
+    let color: Color, strength: Double
+    func resolve(in environment: EnvironmentValues) -> Color {
+        environment.widgetRenderingMode == .accented ? .white.opacity(strength) : color
+    }
+}
+
+extension Color {
+    func paint(_ strength: Double? = nil) -> Paint {
+        let usual: [Color: Double] = [.muted: 0.7, .edge: 0.5, .line: 0.25, .tint: 0.15, .raise: 0]
+        return Paint(color: self, strength: strength ?? usual[self] ?? 1)
+    }
 }
 
 enum FigWeight: String { case medium = "Medium", semibold = "SemiBold", bold = "Bold" }
@@ -30,7 +47,7 @@ extension Font {
 
 extension View {
     func fig(_ size: CGFloat, _ weight: FigWeight = .medium, _ color: Color = .ink) -> some View {
-        font(.fig(size, weight)).foregroundStyle(color)
+        font(.fig(size, weight)).foregroundStyle(color.paint())
     }
 }
 

@@ -57,7 +57,7 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot shots/online.png
           opened "$T" || { echo "::error::The app did not open the site."; cp ~/Library/Logs/DiagnosticReports/Travel*.ips shots/ 2>/dev/null; exit 1; }
 
-          for g in before during travel; do
+          for g in before during travel before-clear travel-clear; do
             xcrun simctl terminate "$DEVICE" $ID || true; xcrun simctl launch "$DEVICE" $ID -gallery $g; sleep 6
             xcrun simctl io "$DEVICE" screenshot "shots/widgets-$g.png"
           done
