@@ -38,6 +38,7 @@ export function forgetLists() {
   failed = false;
   for (const x of [waiting, adding, leaving]) x.clear();
 }
+export const knownItems = () => new Set(items.map(x => x.id));
 const copy = () => ({ lists: items.filter(x => x.id > 0) });
 
 export const keyOf = (x: ListItem) => `row:${uidOf(x)}`;

@@ -196,7 +196,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await q.waitForSelector('text=This connection request has expired'); assert.equal(q.url(), `${B}/oauth/consent?authorization_id=none`);
   await q.context().close();
   const l = await open(); await l.goto(`${B}/signin`); await signIn(l); await l.waitForSelector('#head .me'); await l.click('#head .me');
-  const row = l.locator('.profile li', { hasText: 'Google' }), who = () => l.evaluate(() => localStorage.getItem('travel.user')), before = await who();
+  const row = l.locator('.profile li:has(b:text-is("Google"))'), who = () => l.evaluate(() => localStorage.getItem('travel.user')), before = await who();
   await call(l, 'test_google', { on: false }); await row.locator('text=Connect').click();
   await l.waitForSelector('text=Google was not connected. Try again.'); assert.equal(new URL(l.url()).pathname, '/profile');
   await call(l, 'test_google', { on: true }); await row.locator('text=Connect').click();

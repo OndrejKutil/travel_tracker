@@ -30,7 +30,7 @@ export const state = {
   home: null as Home | null,
   profile: { name: '', currency: 'CZK' } as Profile,
   /** Set when the database could not be reached; `at` is when the shown copy was saved. */
-  stale: null as { at?: number; why: string } | null,
+  stale: null as { at?: number; why: string; offline?: boolean } | null,
   year: '',
   scope: (storage.get<string>('travel.scope') === 'local' ? 'local' : 'abroad') as 'local' | 'abroad',
   view: { name: 'home' } as View,

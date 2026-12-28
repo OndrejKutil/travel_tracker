@@ -1,5 +1,5 @@
 /* The plans of the trips: days, stays and transport, and the changes to them. */
-import { load } from '../app';
+import { keep, load } from '../app';
 import { HttpError } from '../api';
 import { addDays, daysFrom, km, nice, range, today } from '../format';
 import { elevationOf } from '../spot';
@@ -8,6 +8,7 @@ import { update } from '../store';
 import { toast } from '../toast';
 import type { Item, MaybePoint, Place, Plan, PlanRow, Point, Stay, Stop, Transport, Trip } from '../types';
 import { onTheWay, queue as inLine } from './line';
+import { settledArgs } from './outbox';
 import { refresh, ui } from './screen';
 import { running, thisDay } from './today';
 
@@ -108,8 +109,22 @@ export const usesPlanner = (t: Trip | undefined | null): boolean =>
 /* ---------- saving ---------- */
 function queue<T>(name: string, args: object): Promise<T> {
   const copy = () => ({ plans: [...plans].map(([trip, p]) => ({ trip, ...p })) });
-  return inLine(name, args, copy) as Promise<T>;
+  return inLine(name, args, copy).then(r => {
+    // What was just added is put in its place after this.
+    setTimeout(() => keep(settledArgs(copy())));
+    return r as T;
+  });
 }
+/** Every row this page knows, to tell what someone else added. */
+export const knownRows = () => {
+  const all = [...plans.values()];
+  const ids = (list: { id: number }[]) => new Set(list.map(x => x.id));
+  return {
+    item: ids(all.flatMap(p => p.items)),
+    stay: ids(all.flatMap(p => p.stays)),
+    transport: ids(all.flatMap(p => p.transport)),
+  };
+};
 /** When it fails, the page goes back to what the database has. */
 export function send<T = unknown>(name: string, args: object): Promise<T> {
   return queue<T>(name, args).catch((e: Error) => {

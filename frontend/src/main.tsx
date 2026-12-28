@@ -52,6 +52,8 @@ else {
   if (signedIn() && !state.recovery) void resume();
   render();
   void loadCountries().then(() => (state.trips ? renderIfIdle() : update()));
+  // Opens the page without a connection from the next visit on.
+  if (import.meta.env.PROD) void navigator.serviceWorker?.register('/sw.js').catch(() => {});
   window.travel = {
     get map() {
       return map.raw;

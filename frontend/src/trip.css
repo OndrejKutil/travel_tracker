@@ -94,3 +94,20 @@ section.diary-day > h2 { margin-bottom: 0; }
   .tasks.other, .two-lists .title { display: none; }
   .tasks .detail { padding-left: 0; }
 }
+
+/* ---------- which maps app ---------- */
+@media (min-width: 721px) { .maps-panel { width: 360px; padding: 18px 20px 10px; } }
+.maps-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.maps-top h2 { overflow-wrap: anywhere; }
+.maps-panel .round { width: 44px; height: 44px; }
+.maps-panel .seg { margin-top: 14px; }
+.maps-panel .seg button { flex: 1; padding: 0 8px; }
+.maps-panel ul { margin-top: 10px; }
+.maps-panel li + li { border-top: 1px solid var(--line); }
+.maps-panel li a { display: flex; align-items: center; gap: 14px; min-height: 58px; color: var(--ink); text-decoration: none; }
+.maps-panel li a:hover b { color: var(--blue); }
+.maps-panel li span { flex: 1; }
+.maps-panel li b { display: block; font-weight: 600; }
+.maps-panel li small { color: var(--muted); }
+.maps-panel li .icon:first-child { color: var(--blue); }
+.maps-panel li .icon:last-child { width: 18px; height: 18px; color: var(--muted); }

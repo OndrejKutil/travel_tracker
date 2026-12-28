@@ -1,7 +1,7 @@
 /* What happens to the page as a whole: moving between screens, keys, leaving and coming back. */
 import { followLinks, go, here, renew } from './address';
 import { signedIn } from './api';
-import { catchUp, followOtherTabs, leaveFull, load, onlyLeft, render, setFull } from './app';
+import { catchUp, followOtherTabs, leaveFull, load, onlyLeft, render, setFull, wentOffline } from './app';
 import { takeLink } from './links';
 import { map, type View } from './map';
 import { planner } from './planner/screen';
@@ -78,7 +78,13 @@ export function listen() {
   addEventListener('storage', e => {
     if (e.key === null || e.key === 'travel.session' || e.key === 'travel.user') followOtherTabs();
   });
-  addEventListener('online', () => planner.flush());
+  addEventListener('online', () => {
+    planner.flush();
+    if (state.trips) void load(true, true);
+  });
+  addEventListener('offline', () => {
+    if (state.trips) wentOffline();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) planner.flush();
     else if (state.trips && !state.draft && !planner.busy() && !popoverOpen()) void load(true, true);

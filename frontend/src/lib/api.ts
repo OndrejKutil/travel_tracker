@@ -7,6 +7,12 @@ export class SignedOut extends Error {
     super('you were signed out. Sign in again.');
   }
 }
+/** No connection, or none that answers. */
+export class Offline extends Error {
+  constructor(message = 'you are offline') {
+    super(message);
+  }
+}
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -73,7 +79,9 @@ async function call(url: string, init: RequestInit) {
   try {
     return await fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(PATIENCE) });
   } catch (e) {
-    throw (e as Error).name === 'TimeoutError' ? new Error('no answer, the connection may be slow') : e;
+    const { name } = e as Error;
+    if (name === 'TimeoutError') throw new Offline('no answer, the connection may be slow');
+    throw name === 'AbortError' ? e : new Offline(navigator.onLine ? 'no answer' : undefined);
   }
 }
 

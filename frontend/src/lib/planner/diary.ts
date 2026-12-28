@@ -137,6 +137,12 @@ export function flushDiary() {
     );
   }
 }
+/** A text that waited for the connection was sent now: says so when it replaced one written somewhere else. */
+export function sentLater(trip: number, day: string, before: string) {
+  const key = keyOf(trip, day);
+  if (known.get(key)?.has(before) || now(key).includes(before)) return;
+  toast(`${nice(day)} was also written somewhere else.`, () => both(key, before), 'Keep both');
+}
 /** Puts the earlier text back, above what is there now. */
 function both(key: string, before: string) {
   set(key, [before, now(key).trim()].filter(Boolean).join('\n\n').slice(0, 10000));

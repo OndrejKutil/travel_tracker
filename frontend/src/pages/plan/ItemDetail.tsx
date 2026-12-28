@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { MapsButton } from '../../components/MapsPanel';
 import { NativeChange } from '../../components/NativeChange';
 import { PlaceSearch } from '../../components/PlaceSearch';
 import { clock } from '../../lib/format';
+import { forItem } from '../../lib/maps';
 import { around, arrange, byTime, entries, flush, patch, placed, remove } from '../../lib/planner/data';
 import { refresh } from '../../lib/planner/screen';
 import type { Item, Trip } from '../../lib/types';
@@ -115,6 +117,7 @@ export function ItemDetail({ trip: t, day, itemKey, item: x }: Props) {
         </div>
       )}
       <div className="row left">
+        <MapsButton asked={forItem(x)} />
         <DayMenu trip={t} itemKey={itemKey} current={day} face="Move to another day" className="pill" />
         <button type="button" className="link danger" onClick={() => remove(t, 'item', x, x.title)}>
           {`Remove ${x.title}`}

@@ -15,7 +15,7 @@ const next = p => p.textContent('.big-next'), later = p => p.$$eval('.later b', 
 const p = await at('2027-04-18T11:10:00', 'trip/130');
 assert.equal(await next(p), 'Next at 12:30 Sansevero Chapel'); assert.deepEqual(await later(p), ['Spanish Quarter', 'Pizza class']);
 await p.waitForSelector('text=Now: Archaeological Museum'); await p.waitForSelector('text=Sunday 18 April, day 2 of 6');
-const link = p.locator('.now .btn'); assert.equal(await link.count(), 1); assert.equal(await link.getAttribute('href'), `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('40.8493,14.2549')}`);
+const link = p.locator('.now .btn'); assert.equal(await link.count(), 1); await link.click(); assert.equal(await p.locator('.maps-panel li a').first().getAttribute('href'), `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('40.8493,14.2549')}`); await p.keyboard.press('Escape');
 const box = await link.boundingBox(); assert(box.y + box.height < 640 && box.width > 300); assert.equal(await p.locator('#stage').isVisible(), false);
 await p.waitForSelector('.now >> text=Room near Via Toledo'); await p.waitForSelector('text=Tomorrow: 09:00 Vesuvius, then 1 more'); ok('next, with the way there, the rest, tonight and tomorrow');
 

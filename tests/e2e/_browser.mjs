@@ -1,14 +1,20 @@
 // How every test starts Chrome. CHROME_PATH points elsewhere when it is not installed the usual way.
 import { chromium } from 'playwright-core';
 
-export const launch = (more = {}) =>
-  chromium.launch({
+export const launch = async (more = {}) => {
+  const browser = await chromium.launch({
     ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
     headless: true,
     // On Windows the graphics card draws the map: without it Chrome keeps every core busy.
     args: [...(process.platform === 'win32' ? ['--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'],
     ...more,
   });
+  // The service worker would answer in place of what a test puts between the page and the network.
+  const context = browser.newContext.bind(browser);
+  browser.newContext = o => context({ serviceWorkers: 'block', ...o });
+  browser.newPage = async o => (await browser.newContext(o)).newPage();
+  return browser;
+};
 
 export const signIn = async (p, email = 'a@b.c', password = 'demo') => {
   await p.waitForSelector('#head');

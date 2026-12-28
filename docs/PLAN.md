@@ -34,6 +34,9 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 13 | Better first page, trips, places and ideas; the map does what is expected when pressed | done |
 | 14 | Sign in with Google | done |
 | 15 | Places that would touch on the map are one dot until there is room | done |
+| 16 | Open a place or a route in Google Maps, Apple Maps or Mapy.com | done |
+| 17 | Without a connection: the page opens, and lists, plans and the diary can be changed | done |
+| 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | in progress |
 
 ## Features
 
@@ -44,10 +47,14 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 5. A read-only link to a trip, without codes, prices, notes or people
 6. Diary by day, and a summary of each year
 
-Later: photos, mobile app (Capacitor, like the budgeting dashboard), offline, backup. Not planned: budget, flight tracking.
+7. Offline: changes wait on the device and are sent in order. New trips and changes to a trip's own form need a connection.
+8. Open in maps, with a choice of app each time or always the same one
+
+Later: photos, backup. Not planned: budget, flight tracking.
 
 ## Decided
 
+- Offline is a service worker (`frontend/sw.js`) for the page's files and a queue (`planner/outbox.ts`) for changes. No offline map tiles.
 - Anyone can create an account. Email addresses are not confirmed.
 - Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.
 - Prices are per person. Deleting marks rows, so it can be undone.

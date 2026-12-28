@@ -97,12 +97,13 @@ export function startDragging() {
 }
 
 export const planner = {
-  on: data.usesPlanner,
-  has: data.hasPlan,
+  // Looked up when called: these modules import each other, so data may start after this one.
+  on: (t: Trip | undefined | null) => data.usesPlanner(t),
+  has: (t: Trip) => data.hasPlan(t),
   flush,
-  planned: data.isPlanned,
-  visited: data.visitedFromPlan,
-  shift: data.shift,
+  planned: (t: Trip) => data.isPlanned(t),
+  visited: (t: Trip) => data.visitedFromPlan(t),
+  shift: (t: Trip, n: number) => data.shift(t, n),
   dirty: () => !!ui.form?.dirty,
   wouldLose: () => data.wouldLose() || listsUnsaved() || diaryUnsaved(),
   busy: () => data.saving() || !!ui.open || !!ui.adding || !!ui.form || document.body.classList.contains('dragging'),
