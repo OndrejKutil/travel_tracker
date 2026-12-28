@@ -1,5 +1,5 @@
 /* The addresses a mail from Supabase, or signing in with Google, comes back with. */
-import { forget, takeSession } from './api';
+import { forget, signedIn, takeSession } from './api';
 import { askedGoogle } from './google';
 import { state } from './state';
 import { toast } from './toast';
@@ -16,7 +16,7 @@ export function takeLink() {
   const signsIn = (recovery || type === 'signup' || google != null) && !!access && !!refresh;
   if (!signsIn && !failed) return false;
   const consent = google?.startsWith('/oauth/');
-  if (google != null) history.replaceState(null, '', signsIn || consent ? google : '/signin');
+  if (google != null) history.replaceState(null, '', signsIn || consent || signedIn() ? google : '/signin');
   else history.replaceState(null, '', location.pathname + location.search);
   if (signsIn) {
     forget();
@@ -27,8 +27,15 @@ export function takeLink() {
     });
     Object.assign(state, { trips: null, draft: null, recovery, linkExpired: false });
     if (type === 'signup') toast('Your email is confirmed');
+    if (google === '/profile') toast('Google is connected');
   } else if (google != null) {
-    toast('Signing in with Google did not finish. Try again.');
+    toast(
+      fragment.get('error_code') === 'identity_already_exists'
+        ? 'That Google account already belongs to another account here.'
+        : google === '/profile'
+          ? 'Google was not connected. Try again.'
+          : 'Signing in with Google did not finish. Try again.',
+    );
   } else {
     state.linkExpired = true;
     if (state.trips) toast('That link has expired.');

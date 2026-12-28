@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Beside } from '../components/Beside';
 import { GoogleButton } from '../components/GoogleButton';
+import { PasswordField } from '../components/PasswordField';
 import { ResendButton } from '../components/ResendButton';
 import { enter } from '../lib/enter';
 import { load } from '../lib/app';
@@ -99,13 +100,12 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
     );
   return (
     <form key="signin" onSubmit={signIn}>
+      <GoogleButton />
       {emailField}
       <div>
         <label htmlFor="pass">Password</label>
-        <input
+        <PasswordField
           id="pass"
-          className="field"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
@@ -117,7 +117,7 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
       </p>
       {unconfirmed && <ResendButton email={email} />}
       <div className="row left">
-        <button className="btn" disabled={busy}>
+        <button className="btn quiet" disabled={busy}>
           Sign in
         </button>
         <button
@@ -131,7 +131,6 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
           Forgot your password?
         </button>
       </div>
-      <GoogleButton />
     </form>
   );
 }
@@ -187,10 +186,8 @@ export function NewPasswordForm({ onDone, label = 'Save password', look = 'btn' 
     <form onSubmit={save} noValidate>
       <div>
         <label htmlFor="newpass">New password, at least 8 characters</label>
-        <input
+        <PasswordField
           id="newpass"
-          className="field"
-          type="password"
           autoComplete="new-password"
           value={password}
           onChange={e => setPassword(e.target.value)}
