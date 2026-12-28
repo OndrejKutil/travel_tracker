@@ -75,6 +75,8 @@ export function App() {
     body.classList.toggle('signing-in', page.key === 'signin' || page.key === 'reset');
     body.classList.toggle('shared', state.view.name === 'shared' && !state.recovery);
     body.classList.toggle('split', !!page.split);
+    body.classList.toggle('staged', !!page.stage && !!page.map);
+    body.classList.toggle('map-first', page.stage === 'before');
     body.classList.toggle('editing', !!state.draft || !!page.editing);
     body.classList.toggle('planning', !!page.planning);
     body.dataset.plan = page.planning || '';

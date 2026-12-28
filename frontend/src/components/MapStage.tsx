@@ -1,7 +1,7 @@
 /* The map with its search, buttons, legend and the card of what is selected. */
 import { drawMap } from '../lib/mapView';
 import { map } from '../lib/map';
-import { setFull } from '../lib/app';
+import { leaveFull, setFull } from '../lib/app';
 import { elevationOf, openCard } from '../lib/spot';
 import { state } from '../lib/state';
 import { uidOf, update } from '../lib/store';
@@ -11,9 +11,10 @@ import { MapCard } from './MapCard';
 import { PlaceSearch } from './PlaceSearch';
 
 async function chosen(p: Place) {
-  if (p.lat == null) return map.focus({ points: [], countries: [p.country!], most: 8 });
-  map.focus({ points: [p as Point], most: p.kind === 'city' ? 11 : 13 });
+  if (p.lat == null) map.focus({ points: [], countries: [p.country!], most: 8 });
+  else map.focus({ points: [p as Point], most: p.kind === 'city' ? 11 : 13 });
   void openCard(p);
+  document.getElementById('card')!.focus({ preventScroll: true });
   if (p.kind === 'peak' && p.osm)
     try {
       const elevation = await elevationOf(p.osm);
@@ -53,7 +54,11 @@ export function MapStage({ shown }: { shown: boolean }) {
           <button data-zoom="home" aria-label="Reset the map" title="Reset the map" onClick={() => drawMap(true)}>
             <Icon name="reset" />
           </button>
-          <button id="expand" title="Full screen" onClick={() => setFull(!document.body.classList.contains('full'))}>
+          <button
+            id="expand"
+            title="Full screen"
+            onClick={() => (document.body.classList.contains('full') ? leaveFull() : setFull(true))}
+          >
             <Icon name="expand" />
             <Icon name="shrink" />
             <span className="sr-only">Full screen</span>
@@ -64,7 +69,7 @@ export function MapStage({ shown }: { shown: boolean }) {
         <li className="been">Been</li>
         <li className="want">Ideas and plans</li>
       </ul>
-      <div id="card" role="region" aria-label="Place on the map" hidden={!state.spot}>
+      <div id="card" role="region" aria-label="Place on the map" tabIndex={-1} hidden={!state.spot}>
         {state.spot && <MapCard key={uidOf(state.spot)} spot={state.spot} />}
       </div>
     </section>

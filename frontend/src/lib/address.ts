@@ -9,10 +9,11 @@ const known = (path: string) => path === '/' || PAGES.includes(path.split('/')[1
 export const here = () => location.pathname.replace(/(.)\/$/, '$1');
 
 /** Told after the address changed. Later, as the browser does it: whoever called finishes first. */
-const changed = () => setTimeout(() => dispatchEvent(new Event('address')));
+const changed = (popped = false) => setTimeout(() => dispatchEvent(new CustomEvent('address', { detail: { popped } })));
 export function go(to: string) {
   if (to === here()) return;
-  history.pushState(null, '', to);
+  // The step that the full map added is not a place to go back to.
+  history[history.state?.full ? 'replaceState' : 'pushState'](null, '', to);
   changed();
 }
 /** Without a step to go back to. */
@@ -29,7 +30,7 @@ export function renew() {
 }
 
 export function followLinks() {
-  addEventListener('popstate', changed);
+  addEventListener('popstate', () => changed(true));
   document.addEventListener('click', e => {
     const a = (e.target as Element).closest?.('a');
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

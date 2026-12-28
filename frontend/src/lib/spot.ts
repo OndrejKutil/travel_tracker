@@ -9,10 +9,20 @@ import { countryName } from './trips';
 import type { Place } from './types';
 
 export function closeCard(draw = true) {
+  const inside = document.getElementById('card')?.contains(document.activeElement);
   state.spot = null;
   map.spot(null);
-  if (draw) update();
+  if (!draw) return;
+  update();
+  // The button that was pressed is gone: the keyboard stays on the map.
+  if (inside) document.querySelector<HTMLElement>('#map canvas')?.focus({ preventScroll: true });
 }
+/** The card must not lie on the spot it is about. */
+function uncover(p: Place) {
+  const card = document.getElementById('card');
+  if (p.lat != null && card) map.uncover(p as { lat: number; lon: number }, card.getBoundingClientRect());
+}
+export const isCountry = (p: Place) => p.lat == null;
 
 export const aboutPlace = (p: Place) =>
   [
@@ -31,8 +41,9 @@ export async function openCard(p: Place | null) {
   if (!p.country && p.lat != null) p.country = map.country(p as { lat: number; lon: number });
   update();
   if (!p.city && matchMedia('(pointer: fine)').matches)
-    document.getElementById('spotname')?.focus({ preventScroll: true });
-  if (!p.area || !p.country)
+    if (!isCountry(p)) document.getElementById('spotname')?.focus({ preventScroll: true });
+  uncover(p);
+  if (!isCountry(p) && (!p.area || !p.country))
     try {
       // Which valley or town this is in.
       const more = await placeAt(p.lat!, p.lon!);
@@ -40,6 +51,7 @@ export async function openCard(p: Place | null) {
       p.country = more.country || p.country;
       if (!p.area && more.area !== p.city) p.area = more.area;
       update();
+      uncover(p);
     } catch {
       /* the name and country are enough */
     }

@@ -231,7 +231,7 @@ export function drawShared(move: boolean) {
   if (!move) return;
   map.spot(null);
   const points: Point[] = marks.length ? marks : legs.flat();
-  map.focus({ points, countries: points.length ? [] : countries, most: daysOf(t).length ? 13 : 11 });
+  map.frame({ points, countries: points.length ? [] : countries, most: daysOf(t).length ? 13 : 11 });
 }
 
 /** A row was pressed: its place on the map. */
