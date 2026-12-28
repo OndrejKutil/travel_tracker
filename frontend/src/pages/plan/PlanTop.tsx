@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
+import { ShareButton } from '../../components/ShareButton';
 import { server } from '../../lib/api';
 import { daysOff, plural, range } from '../../lib/format';
 import { around, daysOf, missing, nags, placed } from '../../lib/planner/data';
@@ -32,10 +33,13 @@ export function PlanTop({ trip: t, sub }: { trip: Trip; sub: Sub }) {
       </a>
       <div className="row plan-title">
         <h1>{t.name}</h1>
-        <a className="pill" href={`/edit/${t.id}`}>
-          <Icon name="edit" />
-          Edit trip
-        </a>
+        <div className="row left">
+          <ShareButton trip={t} />
+          <a className="pill" href={`/edit/${t.id}`}>
+            <Icon name="edit" />
+            Edit trip
+          </a>
+        </div>
       </div>
       <p className="muted">{facts.filter(Boolean).join(', ') || 'No dates yet'}</p>
       {t.notes && <p className="text">{t.notes}</p>}

@@ -335,6 +335,10 @@ function Settings() {
         )}
       </div>
       {deleting && <DeleteAccount close={() => setDeleting(false)} />}
+      <nav className="legal-links" aria-label="About this app">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
     </div>
   );
 }

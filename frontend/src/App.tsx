@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { MapStage } from './components/MapStage';
 import { Toast } from './components/Toast';
 import { load } from './lib/app';
+import { shared } from './lib/shared';
 import { state } from './lib/state';
 import { usePage } from './lib/store';
 import { countryName, regionName } from './lib/trips';
@@ -30,6 +31,8 @@ const TITLES: Record<string, string> = {
   ideas: 'Ideas',
   profile: 'Profile',
   claude: 'Connect Claude',
+  privacy: 'Privacy',
+  terms: 'Terms',
   missing: 'Nothing here',
   signin: 'Sign in',
   reset: 'Reset your password',
@@ -40,6 +43,7 @@ function title(key: string) {
   const { view, trips, draft } = state;
   const name = key.split('/')[0];
   if (name === 'trip') return trips?.find(t => t.id === view.id)?.name;
+  if (name === 'shared') return shared.trip?.name || 'Shared trip';
   if (name === 'country') return countryName(view.id as string);
   if (name === 'region') return regionName(view.id as string);
   if (name === 'edit') return `${view.id == null ? 'Add' : 'Edit'} ${draft?.idea ? 'an idea' : 'a trip'}`;
@@ -69,6 +73,7 @@ export function App() {
     body.classList.toggle('signed-out', signedOut);
     body.classList.toggle('bare', !!page.bare);
     body.classList.toggle('signing-in', page.key === 'signin' || page.key === 'reset');
+    body.classList.toggle('shared', state.view.name === 'shared' && !state.recovery);
     body.classList.toggle('split', !!page.split);
     body.classList.toggle('editing', !!state.draft || !!page.editing);
     body.classList.toggle('planning', !!page.planning);
@@ -81,7 +86,7 @@ export function App() {
       <Header />
       <main id="main" tabIndex={-1}>
         <div id="top" className={page.bare ? undefined : 'wide'}>
-          {state.trips && state.stale && <Notice />}
+          {state.trips && state.stale && state.view.name !== 'shared' && <Notice />}
           <Fragment key={page.key}>{page.top}</Fragment>
         </div>
         <MapStage shown={!!page.map} />

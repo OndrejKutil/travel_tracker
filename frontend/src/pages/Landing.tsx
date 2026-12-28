@@ -126,13 +126,15 @@ export function landingPage(): Page {
           <a className="btn" href="/signup">
             Create a free account
           </a>
-          <p className="muted">Other people can't see your trips.</p>
+          <p className="muted">Nobody else sees your trips unless you share one.</p>
         </section>
         <footer>
           <div>
             <span>Maps: OpenStreetMap, OpenMapTiles, OpenFreeMap</span>
             <a href="https://github.com/OndrejKutil/travel_tracker">Source code</a>
             <a href="/licenses.txt">Licences</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
           </div>
         </footer>
       </div>

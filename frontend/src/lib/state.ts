@@ -3,10 +3,23 @@ import { storage } from './storage';
 import type { Draft, Home, Place, Profile, Stop, Trip } from './types';
 
 export type ViewName =
-  'home' | 'trips' | 'places' | 'ideas' | 'country' | 'region' | 'trip' | 'edit' | 'profile' | 'claude' | 'missing';
+  | 'home'
+  | 'trips'
+  | 'places'
+  | 'ideas'
+  | 'country'
+  | 'region'
+  | 'trip'
+  | 'edit'
+  | 'profile'
+  | 'claude'
+  | 'privacy'
+  | 'terms'
+  | 'shared'
+  | 'missing';
 export interface View {
   name: ViewName;
-  /** A trip id, a country code, a region id or a tab of the places page. */
+  /** A trip id, a country code, a region id, a tab of the places page or the end of a shared link. */
   id?: number | string | null;
   sub?: string;
   arg?: string;
