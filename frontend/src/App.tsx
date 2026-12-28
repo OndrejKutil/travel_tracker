@@ -2,6 +2,7 @@ import { here } from './lib/address';
 import { Fragment, useLayoutEffect } from 'react';
 import { Header } from './components/Header';
 import { MapStage } from './components/MapStage';
+import { Skip } from './components/Skip';
 import { Toast } from './components/Toast';
 import { load } from './lib/app';
 import { shared } from './lib/shared';
@@ -85,14 +86,15 @@ export function App() {
   });
   return (
     <>
+      <Skip to="main">Skip the menu</Skip>
       <Header />
       <main id="main" tabIndex={-1}>
         <div id="top" className={page.bare ? undefined : 'wide'}>
           {state.trips && state.stale && state.view.name !== 'shared' && <Notice />}
           <Fragment key={page.key}>{page.top}</Fragment>
         </div>
-        <MapStage shown={!!page.map} />
-        <div id="body" className={page.bare ? undefined : 'wide'}>
+        <MapStage shown={!!page.map} skip={!!page.body} />
+        <div id="body" tabIndex={-1} className={page.bare ? undefined : 'wide'}>
           <Fragment key={page.key}>{page.body}</Fragment>
         </div>
       </main>

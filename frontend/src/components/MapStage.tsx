@@ -7,6 +7,7 @@ import { state } from '../lib/state';
 import { uidOf, update } from '../lib/store';
 import type { Place, Point } from '../lib/types';
 import { Icon } from './Icon';
+import { Skip } from './Skip';
 import { MapCard } from './MapCard';
 import { PlaceSearch } from './PlaceSearch';
 
@@ -27,9 +28,10 @@ async function chosen(p: Place) {
     }
 }
 
-export function MapStage({ shown }: { shown: boolean }) {
+export function MapStage({ shown, skip }: { shown: boolean; skip: boolean }) {
   return (
     <section id="stage" aria-label="Map" hidden={!shown}>
+      {skip && <Skip to="body">Skip the map</Skip>}
       <div id="map" />
       <div id="tools">
         <div id="search">
