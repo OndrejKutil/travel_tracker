@@ -88,7 +88,7 @@ def names(text: str) -> list[str]:
 
 def from_photon(feature: dict, wanted: str) -> dict | None:
     p, (lon, lat) = feature["properties"], feature["geometry"]["coordinates"]
-    kind, name, code = kind_of(p.get("osm_key", ""), p.get("osm_value", "")), p.get("name"), (p.get("countrycode") or "").upper()
+    kind, name, code = kind_of(p.get("osm_key", ""), p.get("osm_value", "")), str(p.get("name") or "")[:200], (p.get("countrycode") or "").upper()
     if p.get("osm_key") == "boundary" and kind == "city" and p.get("type") not in ("city", "district", "locality"):
         return None
     if p.get("osm_key") == "building" and name:   # some castles and halls are only that; the rest must match what was typed
@@ -99,7 +99,7 @@ def from_photon(feature: dict, wanted: str) -> dict | None:
     area = next((p[k] for k in ("city", "district", "county", "state") if p.get(k) and fold(p[k]) != fold(name)), "")
     what = "building" if p["osm_key"] == "building" else {"city": "city", "town": "town", "yes": p["osm_key"]}.get(p["osm_value"], p["osm_value"])
     what = "town or village" if what in ("administrative", "municipality", "township") else "place" if what == "locality" else what.replace("_", " ")
-    return place(name[:200], code, round(lat, 5), round(lon, 5), kind=kind, what=what, area=area[:200],
+    return place(name, code, round(lat, 5), round(lon, 5), kind=kind, what=what, area=area[:200],
                  osm=f"{p['osm_type']}{p['osm_id']}" if p.get("osm_id") else None, exact=wanted in names(name))
 
 

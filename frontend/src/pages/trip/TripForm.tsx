@@ -69,6 +69,7 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
   }
   /* With changes, a second press leaves. */
   function cancel(e: MouseEvent) {
+    if (saving) return e.preventDefault();
     if (!draft.dirty || sure) {
       state.draft = null;
       return;
@@ -88,77 +89,79 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
         </p>
       )}
       <form onSubmit={submit} noValidate>
-        <div>
-          <label htmlFor="place">Places, in order</label>
-          <StopList draft={draft} />
-          <PlaceSearch
-            id="place"
-            hint="City, peak, river, castle…"
-            near={() => draft.stops.findLast(s => s.lat != null) || state.home}
-            choose={p => void addStop({ ...newStop(p), osm: p.osm })}
-          />
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              setFull(true);
-              drawMap(true);
-            }}
-          >
-            Find it on the map instead
-          </button>
-        </div>
-        {idea ? (
-          <>
-            <IdeaFields draft={draft} />
-            <div>
-              <label htmlFor="timing">More about when</label>
-              <input {...text('timing')} maxLength={200} placeholder="After the exams" />
-            </div>
-          </>
-        ) : (
-          <DateField
-            key={draft.quick ? 'day' : 'days'}
-            label={draft.quick ? 'Which day' : 'When'}
-            single={draft.quick}
-            start={draft.start}
-            end={draft.end}
-            marks={marks}
-            onChange={(a, b) => {
-              draft.start = a;
-              draft.end = b;
-              changed();
-            }}
-          />
-        )}
-        {draft.quick ? (
+        <fieldset disabled={saving}>
           <div>
+            <label htmlFor="place">Places, in order</label>
+            <StopList draft={draft} />
+            <PlaceSearch
+              id="place"
+              hint="City, peak, river, castle…"
+              near={() => draft.stops.findLast(s => s.lat != null) || state.home}
+              choose={p => void addStop({ ...newStop(p), osm: p.osm })}
+            />
             <button
               type="button"
               className="link"
               onClick={() => {
-                draft.quick = false;
-                update();
+                setFull(true);
+                drawMap(true);
               }}
             >
-              Add more details
+              Find it on the map instead
             </button>
           </div>
-        ) : (
-          <>
-            <PeopleField draft={draft} />
-            {!idea && <RatingField draft={draft} hidden={ahead(draft)} />}
-            <CostField draft={draft} />
+          {idea ? (
+            <>
+              <IdeaFields draft={draft} />
+              <div>
+                <label htmlFor="timing">More about when</label>
+                <input {...text('timing')} maxLength={200} placeholder="After the exams" />
+              </div>
+            </>
+          ) : (
+            <DateField
+              key={draft.quick ? 'day' : 'days'}
+              label={draft.quick ? 'Which day' : 'When'}
+              single={draft.quick}
+              start={draft.start}
+              end={draft.end}
+              marks={marks}
+              onChange={(a, b) => {
+                draft.start = a;
+                draft.end = b;
+                changed();
+              }}
+            />
+          )}
+          {draft.quick ? (
             <div>
-              <label htmlFor="name">Name of the trip</label>
-              <input {...text('name')} maxLength={200} placeholder={placeholder} />
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  draft.quick = false;
+                  update();
+                }}
+              >
+                Add more details
+              </button>
             </div>
-            <div>
-              <label htmlFor="notes">Notes</label>
-              <textarea {...text('notes')} maxLength={5000} rows={2} />
-            </div>
-          </>
-        )}
+          ) : (
+            <>
+              <PeopleField draft={draft} />
+              {!idea && <RatingField draft={draft} hidden={ahead(draft)} />}
+              <CostField draft={draft} />
+              <div>
+                <label htmlFor="name">Name of the trip</label>
+                <input {...text('name')} maxLength={200} placeholder={placeholder} />
+              </div>
+              <div>
+                <label htmlFor="notes">Notes</label>
+                <textarea {...text('notes')} maxLength={5000} rows={2} />
+              </div>
+            </>
+          )}
+        </fieldset>
         <div className="actions">
           <p className="bad" role="alert">
             {error}
@@ -177,6 +180,7 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
             <button
               type="button"
               className="link danger"
+              disabled={saving}
               onClick={async () => {
                 const wrong = await deleteTrip(draft, id);
                 if (wrong) setError(wrong);

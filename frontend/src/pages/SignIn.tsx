@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { ResendButton } from '../components/ResendButton';
 import { enter } from '../lib/enter';
 import { load } from '../lib/app';
-import { auth, authApi, HttpError, recover } from '../lib/api';
+import { authApi, HttpError, recover, signIn as start } from '../lib/api';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
@@ -23,7 +23,7 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
     setError('');
     setUnconfirmed(false);
     try {
-      await auth('password', { email, password });
+      await start(email, password);
       state.linkExpired = false;
       await onDone();
     } catch (x) {
@@ -42,14 +42,20 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
   async function send(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setError('');
     // The same answer whatever happens: it must not tell whether there is an account.
-    await recover(email).catch(() => {});
+    const lost = await recover(email).then(
+      () => null,
+      (x: unknown) => (x instanceof HttpError ? null : x),
+    );
     setBusy(false);
-    setSent(true);
+    if (lost) setError(`Could not send it (${(lost as Error).message}). Try again.`);
+    else setSent(true);
   }
   const back = () => {
     setForgot(false);
     setSent(false);
+    setError('');
   };
   const emailField = (
     <div>
@@ -70,6 +76,9 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
     return (
       <form key="forgot" onSubmit={send}>
         {emailField}
+        <p className="bad" role="alert">
+          {error}
+        </p>
         {sent && <p role="status">If this email has an account, a link is on its way.</p>}
         <div className="row left">
           <button className="btn" disabled={busy}>
@@ -104,7 +113,14 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
         <button className="btn" disabled={busy}>
           Sign in
         </button>
-        <button type="button" className="link" onClick={() => setForgot(true)}>
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setForgot(true);
+            setError('');
+          }}
+        >
           Forgot your password?
         </button>
       </div>
@@ -116,7 +132,7 @@ export function SignInPage({ reset }: { reset?: boolean }) {
   return (
     <div className="narrow">
       <h1>Your travels</h1>
-      <p className="lead">Sign in to see your trips.</p>
+      <p className="lead">{state.expired ? 'You were signed out. Sign in again.' : 'Sign in to see your trips.'}</p>
       {state.linkExpired && (
         <p className="hint" role="alert">
           That link has expired. Try signing in; if that does not work, use “Forgot your password?”.

@@ -58,7 +58,19 @@ packing = (await me('travel_lists')).filter(x => x.trip === trip && x.list === '
 await me('travel_list_set_deleted', { p_ids: [packing[0].id], p_deleted: true }); assert.equal((await me('travel_lists')).filter(x => x.trip === trip && x.list === 'packing').length, 2); ok('lists: fill from my own, order, tick, delete');
 
 await me('travel_diary_save', { p_trip: trip, p_day: '2027-07-01', p_text: 'Sun.' }); assert.deepEqual(await me('travel_diary'), [{ trip, day: '2027-07-01', text: 'Sun.' }]);
-await me('travel_diary_save', { p_trip: trip, p_day: '2027-07-01', p_text: ' ' }); assert.deepEqual(await me('travel_diary'), []); ok('diary');
+assert.equal(await me('travel_diary_save', { p_trip: trip, p_day: '2027-07-01', p_text: ' ' }), 'Sun.'); assert.deepEqual(await me('travel_diary'), []);
+assert.deepEqual((await db.query(`select text, previous from travel.diary where trip_id = ${trip}`)).rows, [{ text: 'Sun.', previous: 'Rain.' }]);
+assert.equal(await me('travel_diary_save', { p_trip: trip, p_day: '2027-07-01', p_text: 'Back.' }), null); assert.equal((await me('travel_diary'))[0].text, 'Back.'); ok('diary, with the text before kept');
+
+const form = (await me('travel_data')).find(t => t.id === trip), known = form.stops.map(x => x.id); // the form is open while Claude adds a place
+const [added] = await me('travel_add_stops', { p_trip: trip, p_stops: [{ country: 'AT' }] }), ids = async () => (await me('travel_data')).find(t => t.id === trip).stops.map(x => x.id);
+await me('travel_save_trip', { p_id: trip, p: { name: 'Alps', known, stops: form.stops } }); assert.deepEqual(new Set(await ids()), new Set([...known, added]));
+await me('travel_save_trip', { p_id: trip, p: { name: 'Alps', known: [...known, added], stops: form.stops } }); assert.deepEqual(await ids(), known); ok('a form removes only the places it knew about');
+
+await no(me('travel_add_stops', { p_trip: trip, p_stops: Array(1001).fill({ country: 'SI' }) }), /too many/); assert.deepEqual(await ids(), known);
+await no(me('travel_update_trip', { p_id: trip, p: { cost: '1e100' } })); await no(me('travel_update_trip', { p_id: trip, p: { cost: 'NaN' } }));
+for (const t of ['trips', 'stops', 'plan_items', 'stays', 'transport', 'list_items', 'diary']) assert.equal((await db.query(`select count(*)::int n from pg_trigger where tgrelid = 'travel.${t}'::regclass and tgname = 'not_too_many'`)).rows[0].n, 1, t); ok('one account cannot fill the database');
+await no(me('travel_share', { p_trip: trip, p_on: true }, { client_id: 'claude' }), /Only you/); ok('an assistant cannot make a public link');
 
 await me('travel_set_profile', { p: { name: 'Eva', currency: 'EUR' } }); await me('travel_set_profile', { p: { name: 'Eva N' } }); assert.deepEqual(await me('travel_profile'), { name: 'Eva N', currency: 'EUR' });
 assert.deepEqual(await them('travel_profile'), { name: '', currency: 'CZK' }); await no(me('travel_set_profile', { p: { currency: 'euro' } }));

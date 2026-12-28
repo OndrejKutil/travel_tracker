@@ -9,22 +9,44 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 
 from . import connector, places, weather
-from .auth import Verifier, signed_in
+from .auth import Unreachable, Verifier
+from .limits import BodyLimit, Pace
 from .settings import Settings
 
 PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 TILES = "https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"  # map and hills
+SAFE = {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
+
+
+class Headers:
+    """What every answer carries. Not Starlette's helper, which logs an error for each search the page gave up on."""
+
+    def __init__(self, app, policy: str):
+        self.app, self.policy = app, policy
+
+    async def __call__(self, scope, receive, send):
+        async def more(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                forever = scope["path"].startswith("/assets/") and message["status"] == 200
+                headers.setdefault("Cache-Control", "public, max-age=31536000, immutable" if forever else "no-cache")
+                headers.update({**SAFE, "Content-Security-Policy": self.policy})
+            await send(message)
+
+        await self.app(scope, receive, more if scope["type"] == "http" else send)
 
 
 class Connector:
@@ -32,12 +54,25 @@ class Connector:
 
     PATHS = ("/mcp", "/.well-known/oauth-protected-resource/mcp")
 
-    def __init__(self, app, trips):
-        self.app, self.trips = app, trips
+    def __init__(self, app, trips, verifier):
+        self.app, self.trips, self.verifier = app, trips, verifier
 
     async def __call__(self, scope, receive, send):
-        mine = scope["type"] == "http" and scope["path"] in self.PATHS
-        await (self.trips if mine else self.app)(scope, receive, send)
+        if scope["type"] != "http" or scope["path"] not in self.PATHS:
+            return await self.app(scope, receive, send)
+
+        async def safe(message):
+            if message["type"] == "http.response.start":
+                message = {**message, "headers": [*message.get("headers", []), *((k.lower().encode(), v.encode()) for k, v in SAFE.items())]}
+            await send(message)
+
+        kind, _, token = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1").partition(" ")
+        try:   # the sign-in layer finds the answer remembered
+            if kind.lower() == "bearer" and token:
+                await self.verifier.verify_token(token)
+        except Unreachable:   # a refusal would make Claude ask the user to connect again
+            return await JSONResponse({"detail": "Could not check who you are. Try again shortly."}, 503)(scope, receive, safe)
+        await self.trips(scope, receive, safe)
 
 
 def build(settings: Settings, page: Path = PAGE) -> FastAPI:
@@ -65,26 +100,18 @@ def build(settings: Settings, page: Path = PAGE) -> FastAPI:
     if settings.site_urls:
         app.add_middleware(CORSMiddleware, allow_origins=settings.site_urls, allow_methods=["GET", "POST"], allow_headers=["authorization", "content-type"], max_age=86400)
 
-    @app.middleware("http")
-    async def headers(request: Request, call_next):
-        response = await call_next(request)
-        path = request.url.path
-        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable" if path.startswith("/assets/") and response.status_code == 200 else "no-cache")
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Content-Security-Policy"] = (
-            f"default-src 'self'; connect-src 'self' {settings.supabase_url} https://photon.komoot.io {TILES}; style-src 'self' 'unsafe-inline'; "
-            "worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-        return response
-
-    app.add_middleware(Connector, trips=trips_app)  # last added runs first
+    policy = (f"default-src 'self'; connect-src 'self' {settings.supabase_url} https://photon.komoot.io {TILES}; style-src 'self' 'unsafe-inline'; "
+              "worker-src 'self' blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+    app.add_middleware(Headers, policy=policy)
+    app.add_middleware(Connector, trips=trips_app, verifier=verifier)
+    app.add_middleware(BodyLimit)  # last added runs first
 
     @app.get("/api/health")
-    def health():
+    async def health():  # answers even when every worker is waiting for a map service
         return {"ok": True}
 
-    app.include_router(places.router, dependencies=[Depends(signed_in)])
-    app.include_router(weather.router, dependencies=[Depends(signed_in)])
+    app.include_router(places.router, dependencies=[Depends(Pace(240))])   # a search asks with every few letters
+    app.include_router(weather.router, dependencies=[Depends(Pace(60))])
 
     if (page / "index.html").exists():
         config = json.dumps({"supabaseUrl": settings.supabase_url, "supabaseKey": settings.supabase_key, "apiUrl": ""}).replace("<", "\\u003c")

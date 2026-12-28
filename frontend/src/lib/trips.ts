@@ -94,7 +94,8 @@ export const setScope = (scope: 'abroad' | 'local') => {
 export const homeCountry = () => state.home?.country || 'CZ';
 export const isLocal = (s: { country: string }) => s.country === homeCountry();
 export const hasRegions = () => homeCountry() === 'CZ';
-const inScope = (s: { country: string }) => isLocal(s) === (state.scope === 'local');
+/* Until a home is marked, every country counts as abroad. */
+const inScope = (s: { country: string }) => (state.scope === 'local' ? isLocal(s) : !state.home || !isLocal(s));
 export const inCurrentScope = inScope;
 export const scoped = (list: Trip[]) =>
   list.filter(t => t.stops.some(inScope) || (!t.stops.length && state.scope === 'abroad'));
@@ -117,6 +118,10 @@ export const regionsBeen = () =>
       .map(s => map.region(s)),
   ).filter((id): id is string => !!id);
 export const visits = (c: string) => (state.trips ? beenAll() : []).filter(t => t.stops.some(s => s.country === c));
+/* Whether there is a page about it, whatever year is chosen. */
+const everBeen = () => (state.trips ? real().filter(t => !ahead(t)) : []);
+export const visitedEver = (c: string) => everBeen().some(t => t.stops.some(s => s.country === c));
+export const regionEver = (id: string) => everBeen().some(t => t.stops.some(s => isLocal(s) && map.region(s) === id));
 export const plansFor = (c: string) => (state.trips ? wanted() : []).filter(t => t.stops.some(s => s.country === c));
 
 export const keyOf = (s: Stop) => `${s.country}|${s.city}|${s.lat!.toFixed(2)}|${s.lon!.toFixed(2)}`;

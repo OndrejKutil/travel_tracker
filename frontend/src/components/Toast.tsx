@@ -1,20 +1,29 @@
-import { current, hideToast, toastSignal } from '../lib/toast';
+import { current, hideToast, holdToast, letToastGo, toastSignal } from '../lib/toast';
 
 export function Toast() {
   toastSignal.use();
   return (
-    <div id="toast" role="status" hidden={!current.shown}>
-      <span>{current.text}</span>
-      <button
-        hidden={!current.undo}
-        onClick={() => {
-          const undo = current.undo;
-          hideToast();
-          undo?.();
-        }}
+    <div role="status">
+      <div
+        id="toast"
+        hidden={!current.shown}
+        onPointerEnter={holdToast}
+        onPointerLeave={letToastGo}
+        onFocus={holdToast}
+        onBlur={letToastGo}
       >
-        Undo
-      </button>
+        <span>{current.text}</span>
+        <button
+          hidden={!current.act}
+          onClick={() => {
+            const { act } = current;
+            hideToast();
+            act?.();
+          }}
+        >
+          {current.label}
+        </button>
+      </div>
     </div>
   );
 }

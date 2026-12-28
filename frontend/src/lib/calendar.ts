@@ -59,12 +59,22 @@ export function mountDateField(root: HTMLElement, options: DateFieldOptions) {
       'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
       'aria-labelledby': `${id}l ${id}v`,
-      onclick: () => (pop.matches(':popover-open') ? pop.hidePopover() : open()),
+      // Pressing the button closes an open calendar by itself, before the click arrives.
+      onpointerdown: () => {
+        wasOpen = pop.matches(':popover-open');
+      },
+      onclick: () => {
+        const close = wasOpen || pop.matches(':popover-open');
+        wasOpen = false;
+        if (close) pop.hidePopover();
+        else open();
+      },
     },
     face,
     svgIcon('calendar'),
   );
   const pop = el('div', { class: 'cal', popover: 'auto', role: 'dialog', 'aria-label': label });
+  let wasOpen = false;
   let mode: Mode = 'days';
   let level: Mode = 'days';
   let at = '';
@@ -276,7 +286,10 @@ export function mountDateField(root: HTMLElement, options: DateFieldOptions) {
     const length = start.length === 10 && end ? Math.round((utc(end).getTime() - utc(start).getTime()) / 864e5) + 1 : 0;
     return range(start, end) + (length ? `, ${plural(length, 'day')}` : '');
   }
+  const nameOf = (b: Element) => b.getAttribute('aria-label') || b.textContent;
   function paint(focus?: boolean) {
+    // Everything is drawn anew, so the button that was pressed needs the focus back.
+    const had = !focus && pop.contains(document.activeElement) ? nameOf(document.activeElement!) : null;
     const known =
       !single &&
       !exact &&
@@ -330,7 +343,9 @@ export function mountDateField(root: HTMLElement, options: DateFieldOptions) {
       ),
     ];
     pop.replaceChildren(...parts.filter((x): x is HTMLDivElement => !!x));
-    if (focus) pop.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    const same = had && [...pop.querySelectorAll('button')].find(b => nameOf(b) === had);
+    if (same) same.focus();
+    else if (focus || had) pop.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }
   pop.onkeydown = e => {
     const target = e.target as HTMLElement;

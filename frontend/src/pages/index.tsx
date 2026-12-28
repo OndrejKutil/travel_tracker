@@ -34,6 +34,18 @@ const failed = (): Page => ({
   ),
 });
 
+const missing = (): Page => ({
+  top: (
+    <>
+      <h1>Nothing here</h1>
+      <p className="lead">This address leads nowhere. What was here may have been deleted.</p>
+      <a className="link" href="#trips">
+        All trips
+      </a>
+    </>
+  ),
+});
+
 const VIEWS = {
   home: homePage,
   trips: tripsPage,
@@ -41,10 +53,11 @@ const VIEWS = {
   ideas: ideasPage,
   country: countryPage,
   region: regionPage,
-  trip: tripPage,
+  trip: () => (state.trips!.some(t => t.id === state.view.id) ? tripPage() : missing()),
   edit: () => (state.form ? editPage(state.form) : homePage()),
   profile: profilePage,
   claude: connectClaudePage,
+  missing,
 };
 
 export type Screen = Page & { key: string };

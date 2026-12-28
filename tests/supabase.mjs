@@ -4,8 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { database, rpc, sample, OWNER, OTHER } from './database.mjs';
 
 const db = await database(); await sample(db);
-const users = [OWNER, OTHER], session = u => ({ access_token: `token-${u.id}`, refresh_token: `refresh-${u.id}`, expires_in: 3600, token_type: 'bearer', user: u });
-const by = (prefix, token = '') => users.find(u => token === prefix + u.id);
+const users = [OWNER, OTHER], jwt = u => `x.${Buffer.from(JSON.stringify({ sub: u.id, email: u.email })).toString('base64url')}.token-${u.id}`,
+  session = u => ({ access_token: jwt(u), refresh_token: `refresh-${u.id}`, expires_in: 3600, token_type: 'bearer', user: u });
+const by = (prefix, token = '') => users.find(u => token.split('.').at(-1) === prefix + u.id);
 const mails = [], waiting = new Set(); // the mails it would have sent; addresses not confirmed yet
 let confirming = false, fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
 

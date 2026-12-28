@@ -18,10 +18,12 @@ export function ConsentPage() {
   const [signIn, setSignIn] = useState(() => !signedIn());
   const [details, setDetails] = useState<Authorization | null>(null);
   const [error, setError] = useState('');
+  const [again, setAgain] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function open() {
     setSignIn(false);
+    setAgain(false);
     setError('');
     try {
       const answer = await authApi<Authorization>(path(id!));
@@ -30,8 +32,10 @@ export function ConsentPage() {
       setDetails(answer);
     } catch (e) {
       if (e instanceof SignedOut) return setSignIn(true);
+      const expired = e instanceof HttpError && [400, 404, 410].includes(e.status);
+      setAgain(!expired);
       setError(
-        e instanceof HttpError && [400, 404, 410].includes(e.status)
+        expired
           ? 'This connection request has expired or was already answered. Start connecting again from the app.'
           : `Could not load the connection request: ${(e as Error).message}`,
       );
@@ -97,10 +101,17 @@ export function ConsentPage() {
                 </button>
               </div>
             </>
-          ) : null}
+          ) : (
+            !error && <p className="lead">Loading the request…</p>
+          )}
           <p className="bad" role="alert" style={{ marginTop: 14 }}>
             {error}
           </p>
+          {again && (
+            <button type="button" className="pill" onClick={() => void open()}>
+              Try again
+            </button>
+          )}
         </div>
       </div>
     </main>

@@ -21,12 +21,20 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt pytest pytest-asyncio && pytest -q
         working-directory: backend
+  image:   # what Render builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t server .
+      - run: |
+          docker run -d -p 8000:8000 -e SUPABASE_URL=https://ref.supabase.co -e SUPABASE_KEY=k -e API_URL=http://localhost:8000 server
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/api/health
   page:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:   # every file in tests/e2e, spread over machines
-        tests: [e2e ui, nav remove, drag account, ideas, plan-book, plan-desk plan-phone]
+        tests: [e2e ui, nav remove, safe, drag account, ideas, plan-book, plan-desk plan-phone]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

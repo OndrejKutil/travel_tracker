@@ -83,7 +83,7 @@ function Row({ trip: t, day, list, index: i }: { trip: Trip; day: string; list: 
             {inside}
           </button>
         ) : (
-          <a className="head" href={href(t, 'transport', e.x.id)}>
+          <a className="head" data-focus={`head-${e.key}`} href={href(t, 'transport', e.x.id)}>
             {inside}
           </a>
         )}
