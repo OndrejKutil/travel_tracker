@@ -24,22 +24,26 @@ export function tripsPage(): Page {
   };
 }
 
-function placePage(back: [href: string, text: string], title: string, lead: string, trips: Trip[]): Page {
+function placePage(back: [href: string, text: string], title: string, names: string, trips: Trip[]): Page {
+  const { year } = state;
   return {
     top: (
       <>
         <a className="link" href={back[0]}>
           {back[1]}
         </a>
-        <h1>{title}</h1>
-        <p className="lead">{lead}</p>
+        <div className="row">
+          <h1>{title}</h1>
+          <YearPicker />
+        </div>
+        <p className="lead">{trips.length ? names || 'No places noted' : `No trips there in ${year}.`}</p>
       </>
     ),
     map: true,
     body: (
       <section>
-        <h2>Trips</h2>
-        <TripTable trips={trips} />
+        <h2>{year ? `Trips in ${year}` : 'Trips'}</h2>
+        {trips.length > 0 && <TripTable trips={trips} />}
       </section>
     ),
   };
@@ -54,11 +58,12 @@ export function countryPage(): Page {
       .filter(s => s.country === code && s.city)
       .map(s => s.city),
   );
-  return placePage(['#places', 'All countries'], countryName(code), names.join(', ') || 'No places noted', list);
+  return placePage(['#places', 'All countries'], countryName(code), names.join(', '), list);
 }
 
 export function regionPage(): Page {
   const id = state.view.id as string;
+  if (!map.regions().length) return { top: <h1 className="loading">Loading the regions</h1> };
   const list = regionVisits(id);
   const names = uniq(
     list

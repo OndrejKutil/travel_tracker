@@ -5,6 +5,8 @@ export interface Page {
   top: ReactNode;
   body?: ReactNode;
   map?: boolean;
+  /** Uses the whole width, and lies under the header. */
+  bare?: boolean;
   /** The map beside the content on a wide screen. */
   split?: boolean;
   /** A form that has the whole screen on a phone. */

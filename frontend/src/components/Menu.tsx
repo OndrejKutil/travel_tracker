@@ -20,9 +20,13 @@ interface Props {
 export function Menu({ face, items, className, label }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  // Pressing the button closes an open list by itself, before the click arrives.
+  const wasOpen = useRef(false);
   function toggle() {
     const menu = list.current!;
-    if (menu.matches(':popover-open')) return menu.hidePopover();
+    const open = wasOpen.current || menu.matches(':popover-open');
+    wasOpen.current = false;
+    if (open) return menu.hidePopover();
     menu.showPopover();
     const b = button.current!.getBoundingClientRect();
     const h = menu.offsetHeight;
@@ -39,7 +43,17 @@ export function Menu({ face, items, className, label }: Props) {
   }
   return (
     <span className="has-menu">
-      <button type="button" aria-haspopup="menu" className={className} aria-label={label} ref={button} onClick={toggle}>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        className={className}
+        aria-label={label}
+        ref={button}
+        onPointerDown={() => {
+          wasOpen.current = list.current!.matches(':popover-open');
+        }}
+        onClick={toggle}
+      >
         {face}
         <Icon name="down" />
       </button>
@@ -67,13 +81,21 @@ export function Menu({ face, items, className, label }: Props) {
   );
 }
 
-export function CurrencyMenu({ value, onPick }: { value: string; onPick: (currency: string) => void }) {
+interface CurrencyProps {
+  value: string;
+  /** Marked in the list, when the button says something else. */
+  current?: string;
+  className?: string;
+  onPick: (currency: string) => void;
+}
+
+export function CurrencyMenu({ value, current = value, className = 'pill', onPick }: CurrencyProps) {
   return (
     <Menu
       face={<span>{value}</span>}
-      items={CURRENCIES.map(c => ({ label: c, pick: () => onPick(c) }))}
-      className="pill"
-      label="Currency"
+      items={CURRENCIES.map(c => ({ label: c, current: c === current, pick: () => onPick(c) }))}
+      className={className}
+      label={value === current ? 'Currency' : `${value} currency`}
     />
   );
 }

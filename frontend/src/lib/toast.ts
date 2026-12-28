@@ -1,18 +1,28 @@
-/* One message at the bottom, with Undo when there is something to undo. */
+/* One message at the bottom, with a button when there is something to undo or try again. */
 import { createSignal } from './store';
 
 export const toastSignal = createSignal();
-export const current: { text: string; undo?: () => void; shown: boolean } = { text: '', shown: false };
+export const current: { text: string; act?: () => void; label: string; shown: boolean } = {
+  text: '',
+  label: 'Undo',
+  shown: false,
+};
 let timer: ReturnType<typeof setTimeout>;
 
 export function hideToast() {
+  clearTimeout(timer);
   current.shown = false;
   toastSignal.emit();
 }
-
-export function toast(text: string, undo?: () => void) {
-  Object.assign(current, { text, undo, shown: true });
+/** It stays while someone is pointing at it or has the button focused. */
+export const holdToast = () => clearTimeout(timer);
+export function letToastGo() {
   clearTimeout(timer);
-  timer = setTimeout(hideToast, undo ? 9000 : 5000);
+  if (current.shown) timer = setTimeout(hideToast, current.act ? 9000 : 5000);
+}
+
+export function toast(text: string, act?: () => void, label = 'Undo') {
+  Object.assign(current, { text, act, label, shown: true });
+  letToastGo();
   toastSignal.emit();
 }

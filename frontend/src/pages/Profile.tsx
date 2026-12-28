@@ -1,120 +1,252 @@
-import { useState, type FormEvent } from 'react';
+/* Who you are and how much you have seen, then everything that can be changed about the account. */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { greatest, least, rollup } from 'd3-array';
+import { Globe } from '../components/Globe';
+import { Icon } from '../components/Icon';
 import { CurrencyMenu } from '../components/Menu';
-import { findHome, keep, setHome, signOut } from '../lib/app';
-import { rpc } from '../lib/api';
+import { emailNow, rpc } from '../lib/api';
+import { findHome, keep, leave, setHome, signOut } from '../lib/app';
 import { downloadTrips } from '../lib/download';
+import { far, km, plural, uniq } from '../lib/format';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
-import type { Profile } from '../lib/types';
+import { ahead, countryName, real, stopName, wanted } from '../lib/trips';
+import type { Point, Profile, Stop } from '../lib/types';
 import { NewPasswordForm } from './SignIn';
 import type { Page } from './types';
 
-function You({ profile }: { profile: Profile }) {
-  const [name, setName] = useState(profile.name);
-  const [currency, setCurrency] = useState(profile.currency);
-  const [error, setError] = useState('');
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setError('');
-    const next = { name: name.trim(), currency };
-    try {
-      await rpc('travel_set_profile', { p: next });
-    } catch (x) {
-      return setError(`Not saved: ${(x as Error).message}`);
-    }
-    state.profile = next;
-    keep({ profile: next });
-    update();
-    toast('Profile saved');
-  }
+/** Saves right away; what is on screen follows. */
+async function change(part: Partial<Profile>) {
+  const next = { ...state.profile, ...part };
+  await rpc('travel_set_profile', { p: next });
+  state.profile = next;
+  keep({ profile: next });
+  update();
+}
+
+function facts(): [string, ReactNode][] {
+  const { home } = state;
+  const trips = real().filter(t => !ahead(t));
+  const abroad = (s: Stop) => s.country !== home?.country;
+  const away = trips.filter(t => t.stops.some(abroad));
+  const first = least(
+    away.filter(t => t.start),
+    t => Date.parse(t.start!),
+  );
+  const [most, times] =
+    greatest(
+      rollup(
+        away.flatMap(t => uniq(t.stops.filter(abroad).map(s => s.country))),
+        list => list.length,
+        c => c,
+      ),
+      ([, n]) => n,
+    ) || [];
+  const farthest =
+    home &&
+    greatest(
+      trips.flatMap(t => t.stops).filter((s): s is Stop & Point => s.lat != null),
+      s => km(home, s),
+    );
+  const countries = uniq(away.flatMap(t => t.stops.filter(abroad).map(s => s.country))).length;
+  const all: [string, ReactNode][] = [
+    [home ? 'Countries abroad' : 'Countries', countries],
+    ['Trips', trips.length],
+    ['First trip', first && `${countryName(first.stops.find(abroad)!.country)}, ${first.start!.slice(0, 4)}`],
+    ['Been there most', times && times > 1 && `${countryName(most!)}, ${plural(times, 'trip')}`],
+    ['Farthest from home', farthest && km(home, farthest) >= 1 && `${stopName(farthest)}, ${far(km(home, farthest))}`],
+  ];
+  return all.filter(f => f[1]);
+}
+
+function Top() {
+  const { name } = state.profile;
+  const list = facts();
+  const been = uniq(
+    real()
+      .filter(t => !ahead(t))
+      .flatMap(t => t.stops.map(s => s.country)),
+  );
+  const want = uniq(wanted().flatMap(t => t.stops.map(s => s.country)));
   return (
-    <form onSubmit={save}>
+    <div className="about">
       <div>
-        <label htmlFor="myname">Name</label>
-        <input
-          id="myname"
-          className="field"
-          autoComplete="name"
-          maxLength={100}
-          value={name}
-          onChange={e => setName(e.target.value)}
-        />
+        <h1>{name || 'Your profile'}</h1>
+        <p className="muted">{emailNow()}</p>
       </div>
-      <div>
-        <span className="label">Usual currency of new trips</span>
-        <CurrencyMenu value={currency} onPick={setCurrency} />
-      </div>
-      <p className="bad" role="alert">
-        {error}
-      </p>
-      <div>
-        <button className="btn">Save</button>
-      </div>
-    </form>
+      <Globe
+        label={`A globe with the ${plural(been.length, 'country', 'countries')} you have been to`}
+        been={been}
+        want={want}
+        spin={0.004}
+        rotate={[-6, -36]}
+        press={c => {
+          if (been.includes(c) || want.includes(c)) location.hash = `country/${c}`;
+        }}
+      />
+      {list.length ? (
+        <dl>
+          {list.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <a className="link" href="#new">
+          Add your first trip
+        </a>
+      )}
+    </div>
   );
 }
 
-function HomeSection() {
+interface RowProps {
+  icon: string;
+  name: string;
+  value?: string;
+  children: ReactNode;
+  /** A form that opens under the row. */
+  open?: ReactNode;
+}
+const Row = ({ icon, name, value, children, open }: RowProps) => (
+  <li>
+    <div className="setting">
+      <Icon name={icon} />
+      <b>{name}</b>
+      <span className="muted">{value}</span>
+      <span className="do">{children}</span>
+    </div>
+    {open}
+  </li>
+);
+
+function HomeRow() {
+  const { home } = state;
   const move = () => {
     addEventListener('hashchange', findHome, { once: true });
     location.hash = '';
   };
   return (
-    <section>
-      <h2>Home</h2>
-      <p>{state.home ? state.home.name : 'Not marked yet.'}</p>
-      <div className="row left">
-        <button type="button" className="pill" onClick={move}>
-          {state.home ? 'Move' : 'Mark my home'}
-        </button>
-        {state.home && (
-          <button type="button" className="link danger" onClick={() => void setHome(null)}>
-            Remove
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Password() {
-  const [open, setOpen] = useState(false);
-  return (
-    <section>
-      <h2>Password</h2>
-      {open ? (
-        <NewPasswordForm
-          label="Save new password"
-          look="pill"
-          onDone={() => {
-            setOpen(false);
-            toast('Your password is changed');
-          }}
-        />
-      ) : (
-        <button type="button" className="pill" onClick={() => setOpen(true)}>
-          Change password
+    <Row icon="home" name="Home" value={home ? `${home.name}, ${countryName(home.country)}` : 'Not marked yet'}>
+      <button type="button" className="link" onClick={move}>
+        {home ? 'Move' : 'Mark'}
+        <span className="sr-only"> your home</span>
+      </button>
+      {home && (
+        <button type="button" className="link danger" onClick={() => void setHome(null)}>
+          Remove<span className="sr-only"> your home</span>
         </button>
       )}
-    </section>
+    </Row>
   );
 }
 
-function Claude() {
+function CurrencyRow() {
+  const { currency } = state.profile;
+  const pick = (next: string) =>
+    change({ currency: next }).then(
+      () => toast(`New trips are in ${next}`),
+      (x: Error) => toast(`Not saved: ${x.message}`),
+    );
   return (
-    <section>
-      <h2>Claude</h2>
-      <p>Ask about your trips in Claude, and let it fill in plans.</p>
-      <a className="pill" href="#claude">
-        How to connect Claude
-      </a>
-    </section>
+    <Row icon="money" name="Currency" value={`${currency}, for new trips`}>
+      <CurrencyMenu value="Change" current={currency} className="link" onPick={c => void pick(c)} />
+    </Row>
   );
 }
 
-function DeleteAccount() {
+function NameRow() {
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    try {
+      await change({ name: name.trim() });
+    } catch (x) {
+      return setError(`Not saved: ${(x as Error).message}`);
+    }
+    setOpen(false);
+    toast('Your name is saved');
+  }
+  return (
+    <Row
+      icon="user"
+      name="Name"
+      value={state.profile.name || 'Not written yet'}
+      open={
+        open && (
+          <form onSubmit={save}>
+            <div>
+              <label htmlFor="myname">Your name</label>
+              <input
+                id="myname"
+                className="field"
+                autoComplete="name"
+                autoFocus
+                maxLength={100}
+                value={name}
+                onChange={e => setName(e.target.value)}
+              />
+            </div>
+            <p className="bad" role="alert">
+              {error}
+            </p>
+            <div>
+              <button className="pill">Save name</button>
+            </div>
+          </form>
+        )
+      }
+    >
+      <button
+        type="button"
+        className="link"
+        aria-expanded={open}
+        onClick={() => {
+          setName(state.profile.name);
+          setOpen(!open);
+        }}
+      >
+        {open ? 'Cancel' : 'Change'}
+        <span className="sr-only"> name</span>
+      </button>
+    </Row>
+  );
+}
+
+function PasswordRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Row
+      icon="key"
+      name="Password"
+      open={
+        open && (
+          <NewPasswordForm
+            label="Save new password"
+            look="pill"
+            onDone={() => {
+              setOpen(false);
+              toast('Your password is changed');
+            }}
+          />
+        )
+      }
+    >
+      <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Cancel' : 'Change'}
+        <span className="sr-only"> password</span>
+      </button>
+    </Row>
+  );
+}
+
+function DeleteAccount({ close }: { close: () => void }) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   async function remove(e: FormEvent) {
@@ -128,14 +260,6 @@ function DeleteAccount() {
     signOut();
     toast('Your account is deleted');
   }
-  if (!open)
-    return (
-      <section>
-        <button type="button" className="link danger" onClick={() => setOpen(true)}>
-          Delete account
-        </button>
-      </section>
-    );
   return (
     <section>
       <h2>Delete account</h2>
@@ -148,6 +272,7 @@ function DeleteAccount() {
             className="field"
             type="email"
             autoComplete="off"
+            autoFocus
             value={email}
             onChange={e => setEmail(e.target.value)}
           />
@@ -157,7 +282,7 @@ function DeleteAccount() {
         </p>
         <div className="row left">
           <button className="pill remove">Delete my account</button>
-          <button type="button" className="link" onClick={() => setOpen(false)}>
+          <button type="button" className="link" onClick={close}>
             Keep it
           </button>
         </div>
@@ -166,40 +291,52 @@ function DeleteAccount() {
   );
 }
 
-function ProfileBody() {
+function Settings() {
+  const [deleting, setDeleting] = useState(false);
   return (
     <div className="profile">
-      <HomeSection />
-      <Password />
-      <Claude />
       <section>
-        <h2>Your data</h2>
-        <div className="row left">
-          <button
-            type="button"
-            className="pill"
-            onClick={() => void downloadTrips().catch((e: Error) => toast(`Could not download: ${e.message}`))}
-          >
-            Download my trips
-          </button>
-          <button type="button" className="pill" onClick={signOut}>
-            Sign out
-          </button>
-        </div>
+        <h2>Trips</h2>
+        <ul>
+          <HomeRow />
+          <CurrencyRow />
+        </ul>
       </section>
-      <DeleteAccount />
+      <section>
+        <h2>Account</h2>
+        <ul>
+          <NameRow />
+          <PasswordRow />
+          <Row icon="chat" name="Claude" value="Ask about your trips and let it fill in plans">
+            <a className="link" href="#claude">
+              Connect<span className="sr-only"> Claude</span>
+            </a>
+          </Row>
+          <Row icon="download" name="Your data" value="Every trip, plan and note in one file">
+            <button
+              type="button"
+              className="link"
+              onClick={() => void downloadTrips().catch((e: Error) => toast(`Could not download: ${e.message}`))}
+            >
+              Download<span className="sr-only"> your data</span>
+            </button>
+          </Row>
+        </ul>
+      </section>
+      <div className="row left">
+        <button type="button" className="pill" onClick={() => void leave()}>
+          <Icon name="leave" />
+          Sign out
+        </button>
+        {!deleting && (
+          <button type="button" className="link danger" onClick={() => setDeleting(true)}>
+            Delete account
+          </button>
+        )}
+      </div>
+      {deleting && <DeleteAccount close={() => setDeleting(false)} />}
     </div>
   );
 }
 
-export function profilePage(): Page {
-  return {
-    top: (
-      <div className="narrow">
-        <h1>Profile</h1>
-        <You key={state.dataVersion} profile={state.profile} />
-      </div>
-    ),
-    body: <ProfileBody />,
-  };
-}
+export const profilePage = (): Page => ({ top: <Top />, body: <Settings /> });

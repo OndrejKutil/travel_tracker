@@ -2,7 +2,8 @@
 import { storage } from './storage';
 import type { Draft, Home, Place, Profile, Stop, Trip } from './types';
 
-export type ViewName = 'home' | 'trips' | 'places' | 'ideas' | 'country' | 'region' | 'trip' | 'edit' | 'profile' | 'claude';
+export type ViewName =
+  'home' | 'trips' | 'places' | 'ideas' | 'country' | 'region' | 'trip' | 'edit' | 'profile' | 'claude' | 'missing';
 export interface View {
   name: ViewName;
   /** A trip id, a country code, a region id or a tab of the places page. */
@@ -32,6 +33,8 @@ export const state = {
   /** Came from a password reset mail. */
   recovery: false,
   linkExpired: false,
+  /** The session ran out, so the sign-in page says why it is there. */
+  expired: false,
   email: '', // typed on one sign-in screen, filled in on the next
   /** Bumped when a form is made anew, so it starts from fresh values. */
   generation: 0,

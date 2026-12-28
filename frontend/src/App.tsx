@@ -5,6 +5,7 @@ import { Toast } from './components/Toast';
 import { load } from './lib/app';
 import { state } from './lib/state';
 import { usePage } from './lib/store';
+import { countryName, regionName } from './lib/trips';
 import { currentPage, type Screen } from './pages';
 import { connectClaudePage } from './pages/ConnectClaude';
 import { landingPage } from './pages/Landing';
@@ -13,11 +14,33 @@ import { SignUpPage } from './pages/SignUp';
 
 /** What a visitor who is not signed in gets. An address inside the app asks them to sign in and then opens. */
 function signedOutScreen(): Screen {
-  if (location.hash === '#signup') return { key: 'signup', top: <SignUpPage /> };
+  if (location.hash === '#signup') return { key: 'signup', bare: true, top: <SignUpPage /> };
   if (location.hash === '#claude') return { key: 'claude', ...connectClaudePage() };
-  if (location.hash.length < 2 && !state.linkExpired) return { key: 'landing', ...landingPage() };
+  if (location.hash.length < 2 && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
   if (location.hash === '#reset') return { key: 'reset', top: <SignInPage reset /> };
   return { key: 'signin', top: <SignInPage /> };
+}
+
+const TITLES: Record<string, string> = {
+  trips: 'Trips',
+  places: 'Places',
+  ideas: 'Ideas',
+  profile: 'Profile',
+  claude: 'Connect Claude',
+  missing: 'Nothing here',
+  signin: 'Sign in',
+  reset: 'Reset your password',
+  signup: 'Create account',
+  password: 'Set a new password',
+};
+function title(key: string) {
+  const { view, trips, draft } = state;
+  const name = key.split('/')[0];
+  if (name === 'trip') return trips?.find(t => t.id === view.id)?.name;
+  if (name === 'country') return countryName(view.id as string);
+  if (name === 'region') return regionName(view.id as string);
+  if (name === 'edit') return `${view.id == null ? 'Add' : 'Edit'} ${draft?.idea ? 'an idea' : 'a trip'}`;
+  return TITLES[name];
 }
 
 /** Shown over the page while the database cannot be reached. */
@@ -41,23 +64,24 @@ export function App() {
   useLayoutEffect(() => {
     const body = document.body;
     body.classList.toggle('signed-out', signedOut);
+    body.classList.toggle('bare', !!page.bare);
     body.classList.toggle('split', !!page.split);
     body.classList.toggle('editing', !!state.draft || !!page.editing);
     body.classList.toggle('planning', !!page.planning);
     body.dataset.plan = page.planning || '';
-    const one = state.view.name === 'trip' && state.trips?.find(t => t.id === state.view.id);
-    document.title = one ? `${one.name}, Travel` : 'Travel';
+    const name = title(page.key);
+    document.title = name ? `${name}, Travel` : 'Travel';
   });
   return (
     <>
       <Header />
       <main id="main" tabIndex={-1}>
-        <div id="top" className="wide">
+        <div id="top" className={page.bare ? undefined : 'wide'}>
           {state.trips && state.stale && <Notice />}
           <Fragment key={page.key}>{page.top}</Fragment>
         </div>
         <MapStage shown={!!page.map} />
-        <div id="body" className="wide">
+        <div id="body" className={page.bare ? undefined : 'wide'}>
           <Fragment key={page.key}>{page.body}</Fragment>
         </div>
       </main>

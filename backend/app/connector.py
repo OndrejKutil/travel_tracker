@@ -43,7 +43,8 @@ and trip ideas for later. They see the same data on a map on their own page.
 - Lists are to-dos and packing for a trip. The user's own packing list has no trip.
 - The diary is the user's own words: save what they tell you, do not make things up.
 - Say what you will add or change before doing it, unless the user already spelled it out.
-  Deleting can be undone with restore.
+  Deleting trips and places can be undone with restore, parts of a plan with
+  delete_from_plan(undo=true) and things on a list with update_list_item(undo=true).
 """
 
 Date = Annotated[str, Field(pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$", description="YYYY, YYYY-MM or YYYY-MM-DD")]
@@ -73,6 +74,7 @@ class Stop(BaseModel):
     notes: Notes = ""
 
 
+Ids = Annotated[list[int], Field(max_length=500)]
 Day = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="YYYY-MM-DD")]
 Clock = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="HH:MM, local time")]
 Lat = Annotated[float, Field(ge=-90, le=90)]
@@ -116,6 +118,13 @@ def _changes(fields: dict[str, Any], clear: list[str], clearable: set[str]) -> d
     return changes
 
 
+def _code(resp: httpx.Response) -> str:
+    try:
+        return str(resp.json().get("code") or "")
+    except (ValueError, AttributeError):
+        return ""
+
+
 def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBaseTransport | None = None,
                  token_for_tests: str | None = None, **server_kwargs) -> MCPServer:
     server = MCPServer("travel", instructions=INSTRUCTIONS, **server_kwargs)
@@ -134,6 +143,8 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         except httpx.HTTPError as exc:
             raise ToolError("The travel database did not answer in time. If this was a change, check with "
                             "get_travels whether it was saved before trying again.") from exc
+        if resp.status_code == 403 and _code(resp) == "42501":
+            raise ToolError("Not saved: there is no such trip in this account. Look up the ids with get_travels.")
         if resp.status_code in (401, 403):
             raise ToolError("The travel database refused this account. Reconnect the connector with the "
                             "account that owns the data.")
@@ -152,7 +163,7 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         return {"trips": [t for t in everything if not t["idea"]], "ideas": [t for t in everything if t["idea"]]}
 
     @server.tool(annotations=ADDS)
-    async def add_trip(name: Name, stops: list[Stop], start: Date | None = None, end: Date | None = None,
+    async def add_trip(name: Name, stops: Annotated[list[Stop], Field(max_length=200)], start: Date | None = None, end: Date | None = None,
                        notes: Notes = "", idea: bool = False,
                        timing: Annotated[str, Field(max_length=200)] = "", people: People = [], cost: Price | None = None,
                        currency: Currency | None = None, rating: Annotated[int, Field(ge=1, le=5)] | None = None,
@@ -183,7 +194,7 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         return {"updated_trip": trip_id}
 
     @server.tool(annotations=ADDS)
-    async def add_stops(trip_id: int, stops: Annotated[list[Stop], Field(min_length=1)]) -> dict:
+    async def add_stops(trip_id: int, stops: Annotated[list[Stop], Field(min_length=1, max_length=200)]) -> dict:
         """Add places to the end of a trip or idea. To put one elsewhere, change its
         `position` afterwards with update_stop."""
         return {"stop_ids": await rpc("travel_add_stops", p_trip=trip_id, p_stops=[s.model_dump() for s in stops])}
@@ -207,12 +218,12 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         return {"updated_stop": stop_id}
 
     @server.tool(annotations=CHANGES)
-    async def delete(trip_ids: list[int] = [], stop_ids: list[int] = []) -> dict:
+    async def delete(trip_ids: Ids = [], stop_ids: Ids = []) -> dict:
         """Delete trips, ideas or single stops. Only when the user asks. `restore` undoes it."""
         return {"deleted": await _set_deleted(trip_ids, stop_ids, True)}
 
     @server.tool(annotations=ADDS)
-    async def restore(trip_ids: list[int] = [], stop_ids: list[int] = []) -> dict:
+    async def restore(trip_ids: Ids = [], stop_ids: Ids = []) -> dict:
         """Bring back deleted trips, ideas or stops by the ids they had."""
         return {"restored": await _set_deleted(trip_ids, stop_ids, False)}
 
@@ -249,7 +260,7 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         return {"item_ids": ids}
 
     @server.tool(annotations=CHANGES)
-    async def arrange_day(trip_id: int, item_ids: Annotated[list[int], Field(min_length=1)], day: Day | None = None) -> dict:
+    async def arrange_day(trip_id: int, item_ids: Annotated[list[int], Field(min_length=1, max_length=200)], day: Day | None = None) -> dict:
         """Put these things on a day in this order. Without a day they go back to "Not planned yet"."""
         await rpc("travel_plan_arrange", p_trip=trip_id, p_day=day, p_keys=[f"item:{i}" for i in item_ids])
         return {"arranged": len(item_ids)}
@@ -306,23 +317,30 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         packing list, which they reuse for every trip. `due` is for to-dos."""
         if trip_id is None and (list_name == "todo" or due):
             raise ToolError("To-dos need a trip.")
-        return {"ids": [await rpc("travel_list_save", p_id=None, p={"trip": trip_id, "list": list_name, "title": t, "due": due}) for t in titles]}
+        ids = []
+        for title in titles:
+            try:
+                ids.append(await rpc("travel_list_save", p_id=None, p={"trip": trip_id, "list": list_name, "title": title, "due": due}))
+            except ToolError as exc:
+                raise ToolError(f"{exc} Saved before that: {titles[:len(ids)] or 'nothing'}.") from exc
+        return {"ids": ids}
 
     @server.tool(annotations=CHANGES)
-    async def update_list_item(id: int, title: Name | None = None, done: bool | None = None, due: Day | None = None, delete: bool = False) -> dict:
-        """Tick, rename, set a due date, or delete one thing on a list."""
-        if delete:
-            await rpc("travel_list_set_deleted", p_ids=[id], p_deleted=True)
-            return {"deleted": id}
+    async def update_list_item(id: int, title: Name | None = None, done: bool | None = None, due: Day | None = None, delete: bool = False,
+                               undo: bool = False) -> dict:
+        """Tick, rename, set a due date, or delete one thing on a list. undo=true brings a deleted one back."""
+        if delete or undo:
+            await rpc("travel_list_set_deleted", p_ids=[id], p_deleted=not undo)
+            return {"restored" if undo else "deleted": id}
         await rpc("travel_list_save", p_id=id, p=_changes({"title": title, "done": done, "due": due}, [], set()))
         return {"updated": id}
 
     @server.tool(annotations=CHANGES)
     async def write_diary(trip_id: int, day: Day, text: Annotated[str, Field(min_length=1, max_length=10000)]) -> dict:
         """Write the diary of one day of a trip. This replaces what is there, so read it with
-        get_plan first and keep what should stay."""
-        await rpc("travel_diary_save", p_trip=trip_id, p_day=day, p_text=text)
-        return {"saved": day}
+        get_plan first and keep what should stay. `replaced` is the text that was there, to undo it."""
+        before = await rpc("travel_diary_save", p_trip=trip_id, p_day=day, p_text=text)
+        return {"saved": day, "replaced": before}
 
     async def _set_deleted(trips: list[int], stops: list[int], deleted: bool) -> dict:
         if not trips and not stops:

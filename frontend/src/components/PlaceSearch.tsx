@@ -35,6 +35,10 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const asked = useRef(0);
+  const [broken, setBroken] = useState(false);
+  /** The text the results belong to, and whether Enter was pressed before they came. */
+  const answeredFor = useRef('');
+  const eager = useRef(false);
   const timers = useRef<{ more?: ReturnType<typeof setTimeout>; slow?: ReturnType<typeof setTimeout> }>({});
 
   const stopTimers = () => {
@@ -50,6 +54,9 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
   /* Forgets what is being looked for. */
   function drop() {
     asked.current++;
+    eager.current = false;
+    answeredFor.current = '';
+    setBroken(false);
     stopTimers();
     setBusy(false);
     setWaking(false);
@@ -91,6 +98,8 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
     const n = ++asked.current;
     const q = field.value.trim();
     setOn(0);
+    setBroken(false);
+    eager.current = false;
     setWaking(false);
     show(q);
     if (q.length < 2) {
@@ -105,19 +114,36 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
       clearTimeout(timers.current.slow);
       setWaking(false);
     };
+    const take = (results: Place[]) => {
+      if (n !== asked.current) return;
+      const all = withFree(results);
+      answeredFor.current = q;
+      setFound(all);
+      if (eager.current && all.length) pick(all[0]);
+    };
+    // What is typed can be added whatever the search does.
+    if (free) setFound(old => withFree(old.filter(p => !p.own).map(p => ({ ...p, exact: false }))));
+    const lost = () => {
+      if (n !== asked.current) return;
+      setBroken(true);
+      if (answeredFor.current !== q) take([]);
+    };
     cities(q)
       .then(results => {
         answered();
-        if (n === asked.current) setFound(withFree(results));
+        take(results);
       })
-      .catch(answered);
+      .catch(() => {
+        answered();
+        if (q.length < 3) lost(); // otherwise the second search may still answer
+      });
     if (q.length > 2)
       timers.current.more = setTimeout(async () => {
         try {
           const results = await searchEverything(q, near?.(), AbortSignal.timeout(PATIENCE));
-          if (n === asked.current) setFound(withFree(results));
+          take(results);
         } catch {
-          /* what came first still works */
+          lost(); // what came first still works
         }
         answered();
         if (n === asked.current) setBusy(false);
@@ -130,7 +156,10 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (found[current]) pick(found[current]);
+      const p = found[current];
+      const fresh = answeredFor.current === input.current!.value.trim();
+      if (p && (fresh || (p.own && on > 0))) pick(p);
+      else if (!fresh) eager.current = input.current!.value.trim().length > 1;
     } else if (e.key === 'Escape' && input.current!.value) {
       e.stopPropagation();
       if (keep) {
@@ -145,13 +174,15 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
     }
   }
 
-  const note = waking
-    ? 'Waking up the search, this can take up to a minute…'
-    : busy
-      ? 'Looking for more…'
-      : keep
-        ? !found.length && 'Not found on the map. The name stays as you typed it.'
-        : !found.length && 'Nothing found. Try another spelling, or find it on the map.';
+  const note = broken
+    ? !found.some(p => !p.own) && 'The search did not answer. Try again in a moment.'
+    : waking
+      ? 'Waking up the search, this can take up to a minute…'
+      : busy
+        ? 'Looking for more…'
+        : keep
+          ? !found.length && 'Not found on the map. The name stays as you typed it.'
+          : !found.length && 'Nothing found. Try another spelling, or find it on the map.';
 
   return (
     <div className="find">
@@ -171,6 +202,7 @@ export function PlaceSearch({ id, hint, near, choose, label, free, keep, value, 
         onChange={onInput}
         onKeyDown={onKeyDown}
         onBlur={() => {
+          eager.current = false;
           if (label || keep) setTimeout(() => setHidden(true), 150);
         }}
         onFocus={() => {

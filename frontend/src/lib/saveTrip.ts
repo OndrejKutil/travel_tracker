@@ -39,6 +39,7 @@ export async function saveTrip(draft: Draft, id: number | null, placeholder: str
         length_days: draft.length_days,
         months: draft.months,
         stops: draft.stops.map(stored),
+        known: draft.known,
       },
     });
     const old = state.trips!.find(t => t.id === savedId);
@@ -51,8 +52,12 @@ export async function saveTrip(draft: Draft, id: number | null, placeholder: str
     const exact = !!old && [old.start, old.end, start, end].every(d => d?.length === 10);
     const by = exact ? Math.round((Date.parse(start!) - Date.parse(old.start!)) / 864e5) : 0;
     if (by && addDays(old!.end!, by) === end && planner.planned(saved!)) {
-      await planner.shift(saved!, by);
-      toast(`The plan moved by ${plural(Math.abs(by), 'day')} too. Stays and transport keep their dates.`);
+      const move = (): Promise<void> =>
+        planner.shift(saved!, by).then(
+          () => toast(`The plan moved by ${plural(Math.abs(by), 'day')} too. Stays and transport keep their dates.`),
+          () => toast('The trip is saved, but its plan did not move.', () => void move(), 'Try again'),
+        );
+      await move();
     }
     location.replace(`#trip/${savedId}`);
     return null;

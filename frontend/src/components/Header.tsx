@@ -1,5 +1,7 @@
 import { signedIn } from '../lib/api';
 import { state } from '../lib/state';
+import { Icon } from './Icon';
+import { Mark } from './Logo';
 
 const NAV: [href: string, text: string][] = [
   ['#', 'Map'],
@@ -16,6 +18,7 @@ const TAB: Partial<Record<string, string>> = {
   ideas: '#ideas',
   profile: '',
   claude: '',
+  missing: '',
 };
 
 export function Header() {
@@ -26,6 +29,7 @@ export function Header() {
   return (
     <header id="head">
       <a className="home" href="#">
+        <Mark size={28} />
         Travel
       </a>
       <nav aria-label="Main">
@@ -46,19 +50,7 @@ export function Header() {
         </>
       )}
       <a className="add pill" href="#new">
-        <svg
-          className="icon"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <Icon name="plus" />
         <span>Add a trip</span>
       </a>
       <a
@@ -67,11 +59,7 @@ export function Header() {
         aria-label="Your profile"
         aria-current={view.name === 'profile' ? 'page' : undefined}
       >
-        {initial || (
-          <svg className="icon" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 17c.8-3 3.3-4.5 6.5-4.5s5.700 1.500 6.500 4.500" />
-          </svg>
-        )}
+        {initial || <Icon name="user" />}
       </a>
     </header>
   );

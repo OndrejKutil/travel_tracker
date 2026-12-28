@@ -26,6 +26,8 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 5 | Landing page, sign-up, how to connect Claude | done |
 | 6 | Page and server on Render, watched by Uptime Kuma | done |
 | 7 | Own domains; emails from an own address, so anyone can reset a password | domains done; emails need an email service from the owner |
+| 8 | Ready for strangers: limits per account, no lost edits, clear errors, a smaller first page | done |
+| 9 | New look: logo, landing page with a globe, sign-up, profile, icons | done |
 
 ## Features
 

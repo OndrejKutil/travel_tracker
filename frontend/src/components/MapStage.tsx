@@ -6,6 +6,7 @@ import { elevationOf, openCard } from '../lib/spot';
 import { state } from '../lib/state';
 import { uidOf, update } from '../lib/store';
 import type { Place, Point } from '../lib/types';
+import { Icon } from './Icon';
 import { MapCard } from './MapCard';
 import { PlaceSearch } from './PlaceSearch';
 
@@ -31,6 +32,7 @@ export function MapStage({ shown }: { shown: boolean }) {
       <div id="map" />
       <div id="tools">
         <div id="search">
+          <Icon name="search" />
           {!!state.trips && (
             <PlaceSearch
               id="find"
@@ -43,16 +45,18 @@ export function MapStage({ shown }: { shown: boolean }) {
         </div>
         <div id="zoom" role="group" aria-label="Map">
           <button data-zoom="in" aria-label="Zoom in" onClick={() => map.zoom(1)}>
-            +
+            <Icon name="plus" />
           </button>
           <button data-zoom="out" aria-label="Zoom out" onClick={() => map.zoom(-1)}>
-            −
+            <Icon name="minus" />
           </button>
-          <button data-zoom="home" onClick={() => drawMap(true)}>
-            Reset
+          <button data-zoom="home" aria-label="Reset the map" title="Reset the map" onClick={() => drawMap(true)}>
+            <Icon name="reset" />
           </button>
-          <button id="expand" aria-pressed="false" onClick={() => setFull(!document.body.classList.contains('full'))}>
-            Full screen
+          <button id="expand" title="Full screen" onClick={() => setFull(!document.body.classList.contains('full'))}>
+            <Icon name="expand" />
+            <Icon name="shrink" />
+            <span className="sr-only">Full screen</span>
           </button>
         </div>
       </div>

@@ -2,8 +2,9 @@
    #plan/12, #edit/12, #new, #new-idea, #new-day, #profile, #claude. */
 import { state, type ViewName } from './state';
 import { today } from './format';
-import { regionVisits, visits } from './trips';
-import { toast } from './toast';
+import { map } from './map';
+import type { PlanForm } from './planner/forms';
+import { regionEver, visitedEver } from './trips';
 import type { Draft, Trip } from './types';
 
 const draftOf = (t: Trip): Draft => ({
@@ -21,15 +22,37 @@ const draftOf = (t: Trip): Draft => ({
   length_days: t.length_days ?? null,
   months: [...(t.months || [])],
   stops: t.stops.map(s => ({ ...s })),
+  known: t.stops.flatMap(s => s.id ?? []),
 });
+
+/** A form left with changes, so that Undo can bring it back at its address. */
+interface Left {
+  hash: string;
+  draft: Draft | null;
+  form: PlanForm | null;
+}
+let kept: Left | null = null;
+export const left = {
+  keep(it: Left) {
+    kept = it;
+  },
+  take<K extends 'draft' | 'form'>(what: K): Left[K] | null {
+    if (location.hash !== kept?.hash) return null;
+    const it = kept[what];
+    if (it) kept = null;
+    return it;
+  },
+};
+
+/** Signed-in people may still have one of these in the address. */
+const HOME = ['', 'signin', 'signup', 'reset'];
 
 export function route() {
   const [name, id, sub, arg] = location.hash.slice(1).split('/');
-  if (state.draft?.dirty) toast('Your changes were not saved');
   state.draft = null;
   const trip = state.trips?.find(t => t.id === +id);
-  if (name === 'region' && state.trips && regionVisits(id).length) state.view = { name, id };
-  else if (name === 'country' && visits(id).length) state.view = { name, id };
+  if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
+  else if (name === 'country' && visitedEver(id)) state.view = { name, id };
   else if (name === 'trip' && trip) state.view = { name, id: trip.id, sub: trip.idea ? undefined : sub, arg };
   else if (name === 'plan' && trip) state.view = { name: 'trip', id: trip.id };
   else if (name === 'edit' && trip) {
@@ -55,12 +78,17 @@ export function route() {
       stops: [],
     };
   } else {
-    const plain = ['trips', 'places', 'ideas', 'profile', 'claude'].includes(name) ? name : 'home';
+    const plain = ['trips', 'places', 'ideas', 'profile', 'claude'].includes(name)
+      ? name
+      : HOME.includes(name)
+        ? 'home'
+        : 'missing';
     state.view = {
       name: (name === 'countries' ? 'places' : plain) as ViewName,
       id: name === 'places' ? id : undefined,
     };
   }
+  if (state.draft) state.draft = left.take('draft') ?? state.draft;
   state.form = state.draft ?? (state.view.name === 'edit' ? state.form : null);
   if (state.draft && state.waiting) {
     state.draft.stops.push(...state.waiting);

@@ -1,18 +1,20 @@
-import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 import './landing.css';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Toast } from './components/Toast';
-import { loadCountries, render, resume } from './lib/app';
+import { Trouble } from './components/Trouble';
+import { loadCountries, render, renderIfIdle, resume } from './lib/app';
 import { signedIn } from './lib/api';
-import { listen, renderIfIdle } from './lib/events';
+import { listen } from './lib/events';
 import { takeLink } from './lib/links';
+import { keepPicked } from './lib/picked';
 import { map, startMap } from './lib/map';
 import { mapEvents } from './lib/mapEvents';
 import { startDragging } from './lib/planner/screen';
 import { state } from './lib/state';
+import { update } from './lib/store';
 import { ConsentPage } from './pages/Consent';
 
 declare global {
@@ -26,23 +28,30 @@ const root = document.body.appendChild(Object.assign(document.createElement('div
 
 if (location.pathname.replace(/\/$/, '') === '/oauth/consent')
   createRoot(root).render(
-    <>
+    <Trouble>
       <ConsentPage />
       <Toast />
-    </>,
+    </Trouble>,
   );
 else {
   takeLink();
-  flushSync(() => createRoot(root).render(<App />));
+  flushSync(() =>
+    createRoot(root).render(
+      <Trouble>
+        <App />
+      </Trouble>,
+    ),
+  );
   startMap(document.getElementById('map')!, mapEvents);
   startDragging();
   listen();
-  if (signedIn() && !state.recovery) void resume();
+  if (signedIn() && !state.recovery) void resume().then(keepPicked);
   render();
-  void loadCountries().then(renderIfIdle);
-  void map.load('/countries.json', '/regions-cz.json').then(renderIfIdle);
+  void loadCountries().then(() => (state.trips ? renderIfIdle() : update()));
   window.travel = {
-    map: map.raw,
+    get map() {
+      return map.raw;
+    },
     get draft() {
       return state.draft;
     },

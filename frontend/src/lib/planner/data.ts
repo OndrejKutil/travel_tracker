@@ -1,6 +1,6 @@
 /* The plans of the trips: days, stays and transport, and the changes to them. */
 import { keep, load } from '../app';
-import { rpc } from '../api';
+import { HttpError, rpc } from '../api';
 import { addDays, daysFrom, km, nice, range, today } from '../format';
 import { elevationOf } from '../spot';
 import { state } from '../state';
@@ -21,9 +21,21 @@ export const planOf = (t: Trip) => {
 };
 export const loadPlans = (list?: PlanRow[] | null) => {
   plans = new Map((list || []).map(({ trip, ...p }) => [trip, p]));
+  // What was typed and is not saved yet stays on the page.
+  for (const [id, { t, p }] of typed) Object.assign(planOf(t).items.find(x => x.id === id) ?? {}, p);
+};
+/** The account left this page. */
+export const forgetPlans = () => {
+  failed = false;
+  typed.clear();
+  clearTimeout(timer);
+  plans = new Map();
 };
 const rows = (t: Trip, type: PlanType) =>
   planOf(t)[type === 'item' ? 'items' : type === 'stay' ? 'stays' : 'transport'] as { id: number }[];
+/** The one held now: fetching again replaces them all, so an older one may still be in a form or an Undo. */
+const now = <T extends { id: number }>(t: Trip, type: PlanType, x: T): T =>
+  (rows(t, type).find(y => y.id === x.id) as T | undefined) ?? x;
 
 export const exact = (d?: string | null): d is string => d?.length === 10;
 export const placed = <T extends MaybePoint>(p: T | null | undefined): p is T & Point => p?.lat != null;
@@ -92,28 +104,34 @@ export const usesPlanner = (t: Trip | undefined | null): boolean =>
 
 /* ---------- saving ---------- */
 let busy = 0;
+let sent = 0;
 let line: Promise<unknown> = Promise.resolve();
+/** How many changes were sent so far, to notice one that happened meanwhile. */
+export const sends = () => sent;
+export const settled = () => line;
 
 /** One after another, so the order of changes is kept. */
-export function send<T = unknown>(name: string, args: object): Promise<T> {
+function queue<T>(name: string, args: object): Promise<T> {
   busy++;
+  sent++;
   const job = line.then(() => rpc<T>(name, args));
   line = job.catch(() => {});
   return job
-    .then(
-      r => {
-        keep({ plans: [...plans].map(([trip, p]) => ({ trip, ...p })) });
-        return r;
-      },
-      (e: Error) => {
-        toast(`Not saved: ${e.message}`);
-        setTimeout(() => void load());
-        throw e;
-      },
-    )
+    .then(r => {
+      keep({ plans: [...plans].map(([trip, p]) => ({ trip, ...p })) });
+      return r;
+    })
     .finally(() => {
       busy--;
     });
+}
+/** When it fails, the page goes back to what the database has. */
+export function send<T = unknown>(name: string, args: object): Promise<T> {
+  return queue<T>(name, args).catch((e: Error) => {
+    toast(`Not saved: ${e.message}`);
+    setTimeout(() => void load());
+    throw e;
+  });
 }
 export const quietly = (p: Promise<unknown>) => p.catch(() => {});
 
@@ -197,11 +215,22 @@ export async function addItem(t: Trip, day: string | null, p: Place | Stop, say?
   return id;
 }
 
+/** What to focus once this one is gone from its day: the next one, or the button to add. */
+export function focusAfter(t: Trip, key: string) {
+  const x = planOf(t).items.find(y => `item:${y.id}` === key);
+  if (!x) return;
+  const keys = entries(t, x.day).map(e => e.key);
+  const i = keys.indexOf(key);
+  const next = keys[i + 1] ?? keys[i - 1];
+  ui.focus = x.day ? (next ? `head-${next}` : 'add-day') : next ? `chip-${next}` : 'add-tray';
+}
+
 export function remove(t: Trip, type: PlanType, x: { id: number }, name: string) {
   flush();
   const list = rows(t, type);
-  const i = list.indexOf(x);
+  const i = list.findIndex(y => y.id === x.id);
   if (i < 0) return;
+  if (type === 'item') focusAfter(t, `item:${x.id}`);
   const mark = (gone: boolean) =>
     void quietly(send('travel_plan_set_deleted', { p_type: type, p_id: x.id, p_deleted: gone }));
   list.splice(i, 1);
@@ -209,37 +238,56 @@ export function remove(t: Trip, type: PlanType, x: { id: number }, name: string)
   mark(true);
   refresh();
   toast(`Removed ${name}`, () => {
-    list.splice(i, 0, x);
+    if (now(t, type, x) === x && !rows(t, type).includes(x)) rows(t, type).splice(i, 0, x);
     mark(false);
     refresh();
   });
 }
 
 /* Typing saves a moment after it stops, or at once when the page is left. */
-let late: { t: Trip; x: Item; p: Partial<Item> } | null = null;
+interface Typed {
+  t: Trip;
+  p: Partial<Item>;
+}
+const typed = new Map<number, Typed>();
 let timer: ReturnType<typeof setTimeout>;
+let failed = false;
 export function patch(t: Trip, x: Item, change: Partial<Item>) {
   Object.assign(x, change);
-  if (late && late.x !== x) flush();
-  late = { t, x, p: { ...late?.p, ...change } };
+  Object.assign(now(t, 'item', x), change);
+  typed.set(x.id, { t, p: { ...typed.get(x.id)?.p, ...change } });
   clearTimeout(timer);
   timer = setTimeout(flush, 700);
   update();
 }
 export function flush() {
   clearTimeout(timer);
-  if (!late) return;
-  const { t, x, p } = late;
-  late = null;
-  void quietly(
-    send('travel_plan_save', {
+  const all = [...typed];
+  typed.clear();
+  for (const [id, { t, p }] of all)
+    queue('travel_plan_save', {
       p_trip: t.id,
       p_type: 'item',
-      p: { ...p, title: p.title?.trim() || undefined, id: x.id },
-    }),
-  );
+      p: { ...p, title: p.title?.trim() || undefined, id },
+    }).then(
+      () => {
+        failed = false;
+      },
+      (e: Error) => {
+        // Removed somewhere else meanwhile: there is nothing to save it to.
+        if (e instanceof HttpError && e.code === 'P0002') {
+          toast(`Not saved: ${e.message}`);
+          return void load();
+        }
+        failed = true;
+        typed.set(id, { t, p: { ...p, ...typed.get(id)?.p } });
+        toast(`Not saved: ${e.message}`, flush, 'Try again');
+      },
+    );
 }
-export const saving = () => busy > 0 || !!late;
+export const saving = () => busy > 0 || typed.size > 0;
+/** Closing the page now would lose something: the one change on its way still arrives. */
+export const wouldLose = () => busy > 1 || failed;
 
 export function setStatus(
   t: Trip,
@@ -248,6 +296,7 @@ export function setStatus(
   status: Stay['status'] | Transport['status'],
 ) {
   x.status = status;
+  now(t, type, x).status = status;
   void quietly(send('travel_plan_save', { p_trip: t.id, p_type: type, p: { id: x.id, status } }));
 }
 

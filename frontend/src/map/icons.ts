@@ -1,4 +1,5 @@
 /* Map markers, drawn on a canvas. */
+import { ICONS } from '../lib/icons';
 import { C } from './style';
 
 function canvas(size: number) {
@@ -69,11 +70,11 @@ export function pin(tone: 'num' | 'bed' | 'opt' | 'dot') {
   x.stroke();
   if (tone === 'bed') {
     x.translate(12, 12);
-    x.scale(2.2, 2.2);
+    x.scale(1.83, 1.83);
     x.strokeStyle = '#1a222c';
-    x.lineWidth = 1.8;
+    x.lineWidth = 2.1;
     x.lineCap = x.lineJoin = 'round';
-    x.stroke(new Path2D('M3 16V5M3 13h14v3M17 13v-1a3 3 0 0 0-3-3H8.500v4'));
+    x.stroke(new Path2D(ICONS.stay));
   }
   return x.getImageData(0, 0, 68, 68);
 }

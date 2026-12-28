@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Decision } from '../../components/IdeaList';
 import { Icon } from '../../components/Icon';
 import { Stars } from '../../components/Stars';
+import { gently } from '../../lib/dom';
 import { far, km, metres, money, plural, range } from '../../lib/format';
 import { ideaWhen } from '../../lib/ideas';
 import { map } from '../../lib/map';
@@ -58,7 +59,7 @@ function show(s: Stop) {
   );
   if (s.lat != null) map.spot(s);
   const stage = document.getElementById('stage')!;
-  if (stage.getBoundingClientRect().bottom < 260) stage.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (stage.getBoundingClientRect().bottom < 260) stage.scrollIntoView({ block: 'start', behavior: gently() });
 }
 
 function Route({ trip: t }: { trip: Trip }) {
@@ -134,13 +135,15 @@ export function tripPage(): Page {
             <Decision trip={t} />
           </div>
         )}
-        {t.idea && <StartPlanning key={`${t.id}-${state.dataVersion}`} trip={t} />}
+        {t.idea && <StartPlanning key={t.id} trip={t} />}
         <div className="row" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
           <a className="pill" href={`#edit/${t.id}`}>
+            <Icon name="edit" />
             {t.idea ? 'Edit idea' : 'Edit trip'}
           </a>
           {!t.idea && planner.has(t) && (
             <a className="pill" href={`#trip/${t.id}/day`}>
+              <Icon name="calendar" />
               Open the plan
             </a>
           )}

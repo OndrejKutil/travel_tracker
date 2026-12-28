@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Menu, type Choice } from '../../components/Menu';
 import { nice } from '../../lib/format';
-import { addItem, daysOf, move } from '../../lib/planner/data';
+import { addItem, daysOf, focusAfter, move } from '../../lib/planner/data';
 import { ui } from '../../lib/planner/screen';
 import type { Trip } from '../../lib/types';
 
@@ -15,6 +15,7 @@ export function pickDay(t: Trip, key: string, day: string | null) {
       true,
     );
   ui.open = null;
+  focusAfter(t, key);
   move(t, key, day, null);
 }
 

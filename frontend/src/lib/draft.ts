@@ -7,7 +7,8 @@ import { update } from './store';
 import type { Stop } from './types';
 
 export function changed() {
-  state.draft!.dirty = true;
+  if (!state.draft) return; // just saved
+  state.draft.dirty = true;
   update();
 }
 

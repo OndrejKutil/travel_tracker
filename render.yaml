@@ -19,8 +19,8 @@ services:
       - key: VITE_API_URL        # the server below
         value: https://api.travel.ondrejkutil.com
     routes:
-      - type: rewrite
-        source: /*
+      - type: rewrite   # the only address of its own; a missing file must stay missing, or browsers keep the page in its place
+        source: /oauth/consent
         destination: /index.html
     headers:
       - path: /*
@@ -32,6 +32,12 @@ services:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable

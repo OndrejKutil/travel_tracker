@@ -1,10 +1,14 @@
 /* Create an account and go straight in. Should the server want the address confirmed first: "Check your email". */
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { Globe } from '../components/Globe';
 import { ResendButton } from '../components/ResendButton';
 import { HttpError, signUp } from '../lib/api';
 import { enter } from '../lib/enter';
+import { picked } from '../lib/picked';
 import { state } from '../lib/state';
+import { countryName } from '../lib/trips';
+import { wide } from './Landing';
 
 interface Problem {
   field: 'email' | 'pass' | 'form';
@@ -25,7 +29,28 @@ function problemOf(x: unknown): Problem {
   return { field: 'form', message: `Not created: ${x.message}` };
 }
 
+/** The form, with the pressed countries on the globe beside it, or under it on a phone. */
+function Beside({ children }: { children: ReactNode }) {
+  const [mine] = useState(picked);
+  return (
+    <div className="signup">
+      <div>{children}</div>
+      <Globe
+        label={mine.length ? `A globe with ${mine.map(countryName).join(', ')}` : 'A globe'}
+        been={mine}
+        routes={mine.slice(1).map((to, i) => ({ from: mine[i], to }))}
+        spin={0.0022}
+        rotate={[18, -44]}
+        radius={(w, h) => (wide(w) ? Math.min(h * 0.7, w * 0.42) : w * 0.62)}
+        center={(w, h) => (wide(w) ? [w * 0.86, h * 0.6] : [w * 0.62, w * 0.62 + 12])}
+      />
+    </div>
+  );
+}
+
 export function SignUpPage() {
+  const [mine] = useState(picked);
+  const n = mine.length;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
@@ -65,7 +90,7 @@ export function SignUpPage() {
 
   if (sentTo)
     return (
-      <div className="narrow" key="sent">
+      <Beside key="sent">
         <h1>Check your email</h1>
         <p className="lead">
           We sent a link to <b className="address-to">{sentTo}</b>. Open it to finish creating your account.
@@ -80,12 +105,11 @@ export function SignUpPage() {
             Back to sign in
           </a>
         </div>
-      </div>
+      </Beside>
     );
   return (
-    <div className="narrow" key="form">
-      <h1>Create account</h1>
-      <p className="lead">Keep your trips, plans and ideas in one place.</p>
+    <Beside key="form">
+      <h1>{n > 1 ? `Keep your ${n} countries` : n ? `Keep ${countryName(mine[0])}` : 'Create account'}</h1>
       <form onSubmit={create} noValidate>
         <div>
           <label htmlFor="email">Email</label>
@@ -142,6 +166,6 @@ export function SignUpPage() {
           Sign in
         </a>
       </p>
-    </div>
+    </Beside>
   );
 }

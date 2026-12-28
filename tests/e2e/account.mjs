@@ -28,8 +28,12 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
 {
   const p = await open();
   await p.goto(B);
-  await p.waitForSelector('h1:text-is("Every trip you\'ve taken, on one map")');
-  for (const img of await p.$$('.shot img')) {
+  await p.waitForSelector('h1:text-is("Where have you been?")');
+  for (const [day, stop] of [['Mon', 'Vesuvius'], ['Tue', 'Sorrento to Positano'], ['Sun', 'Sansevero Chapel']]) {
+    await p.click(`.show-days button:has-text("${day}")`);
+    await p.waitForSelector(`.show-plan li:has-text("${stop}")`);
+  }
+  for (const img of await p.$$('.show-map img')) {
     await img.scrollIntoViewIfNeeded();
     await p.waitForFunction(i => i.complete && i.naturalWidth > 0, img);
   }
@@ -42,6 +46,34 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   ok('a visitor sees the landing page, its pictures and how to connect Claude');
   await p.click('#head .up');
   await p.waitForSelector('h1:text-is("Create account")');
+
+  // countries pressed on the globe, or typed, wait for the account
+  await p.click('#head .home');
+  await p.fill('#country', 'Atlantis');
+  await p.press('#country', 'Enter');
+  await p.waitForSelector('text=No country is called “Atlantis”.');
+  for (const c of ['portugal', 'Icel']) { await p.fill('#country', c); await p.press('#country', 'Enter'); }
+  await p.waitForSelector('.ask p:text-is("Portugal, Iceland")');
+  await p.waitForTimeout(1500);   // the globe turns to Iceland
+  const globe = await p.locator('.hero canvas').boundingBox();
+  const find = async name => {
+    for (let y = 60; y < globe.height - 60; y += 22)
+      for (let x = globe.width * 0.5; x < globe.width - 20; x += 22) {
+        await p.mouse.move(globe.x + x, globe.y + y);
+        if (await p.evaluate(() => { const t = document.getElementById('tip'); return t.hidden ? '' : t.textContent; }) === name) return true;
+      }
+    return false;
+  };
+  assert(await find('Greenland'), 'pointing at the globe names the country');
+  await p.mouse.down(); await p.mouse.up();
+  await p.waitForSelector('.ask .btn:text-is("Keep these 3 countries")');
+  await p.mouse.down(); await p.mouse.up();
+  await p.waitForSelector('.ask .btn:text-is("Keep these 2 countries")');
+  await p.reload();
+  await p.click('.ask .btn:text-is("Keep these 2 countries")');
+  await p.waitForSelector('h1:text-is("Keep your 2 countries")');
+  await shot(p, 'signup-kept');
+  ok('countries on the globe can be pressed, typed and taken back, and wait on the sign-up page');
   assert.equal(new URL(p.url()).hash, '#signup');
   await p.click('form .btn');
   await p.waitForSelector('#email-error:has-text("Write your email")');
@@ -65,14 +97,24 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.waitForSelector('text=Send the link');
   assert.equal(await p.inputValue('#email'), 'a@b.c');
   await p.goto(`${B}#signup`);
-  await p.waitForSelector('h1:text-is("Create account")');
+  await p.waitForSelector('h1:text-is("Keep your 2 countries")');
   ok('sign up: errors by the field, show and hide, a taken address offers sign in and reset');
 
   await p.fill('#email', 'new@b.c');
   await p.fill('#pass', 'long enough');
   await p.click('form .btn');
-  await p.waitForSelector('h1:text-is("Where have you been?")');
+  await p.waitForSelector('#toast >> text=Kept 2 countries');
+  await p.waitForSelector('h1:text-is("2 countries")');
   assert.equal(new URL(p.url()).hash, '');
+  assert.equal(await p.evaluate(() => localStorage.getItem('travel.picked')), null);
+  await p.click('a:text-is("Countries I\'ve been to")');
+  await p.waitForSelector('.route >> text=Iceland');
+  ok('the pressed countries are in the new account, once');
+  await p.click('text=Edit trip');
+  await p.click('text=Delete trip');
+  await p.waitForSelector('#toast >> text=Deleted');
+  await hash(p, '');
+  await p.waitForSelector('h1:text-is("Where have you been?")');
   await p.waitForSelector('text=Add your first trip');
   await p.waitForTimeout(1500);
   await shot(p, 'empty-home-d');
@@ -82,7 +124,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
     await shot(p, `empty-home-${n}`);
   }
   await p.setViewportSize(SIZES.d.viewport);
-  for (const [h, text] of [['trips', 'No trips yet.'], ['ideas', ''], ['places', ''], ['profile', 'Profile']]) {
+  for (const [h, text] of [['trips', 'No trips yet.'], ['ideas', ''], ['places', ''], ['profile', 'Your profile']]) {
     await hash(p, h);
     if (text) await p.waitForSelector(`text=${text}`);
     await shot(p, `empty-${h}`);
@@ -96,7 +138,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
 
 // ---- should the server want the address confirmed first
 {
-  const p = await open();
+  const p = await open({ reducedMotion: 'reduce' });   // or the globe would turn for the whole minute
   await p.clock.install();
   await call(p, 'test_confirmation', { on: true });
   await p.goto(`${B}#signup`);
@@ -157,28 +199,33 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.goto(B);
   await signIn(p);
   await p.click('#head .me');
-  await p.waitForSelector('h1:text-is("Profile")');
-  assert.equal(await p.locator('#foot').count(), 0);
+  await p.waitForSelector('h1:text-is("Your profile")');
+  await p.waitForSelector('.about p:text-is("a@b.c")');
+  const facts = await p.locator('.about dl > div').allInnerTexts();
+  assert.deepEqual(facts.map(f => f.split(/\n+/)[0]), ['Countries abroad', 'Trips', 'First trip', 'Been there most', 'Farthest from home']);
+  assert.match(facts[2], /Iceland, 2018/);
+  await p.click('.setting:has(b:text-is("Name")) button');
   await p.fill('#myname', 'Robin');
-  await p.click('.narrow .pill:has-text("CZK")');
+  await p.click('button:text-is("Save name")');
+  await p.waitForSelector('h1:text-is("Robin")');
+  await p.click('.setting:has(b:text-is("Currency")) button >> nth=0');
   await p.click('[role=menuitem]:has-text("EUR")');
-  await p.click('.narrow form .btn');
-  await p.waitForSelector('text=Profile saved');
+  await p.waitForSelector('text=EUR, for new trips');
   assert.deepEqual(await call(p, 'travel_profile'), { name: 'Robin', currency: 'EUR' });
   assert.equal((await p.textContent('#head .me')).trim(), 'R');
   await p.click('#head .add');
   await p.waitForSelector('#place');
   assert.equal(await p.evaluate(() => window.travel.draft.currency), 'EUR');
   await hash(p, 'profile');
-  await p.click('a:text-is("How to connect Claude")');
+  await p.click('.setting a:has-text("Connect")');
   await p.click('button:text-is("Copy") >> nth=0');
   await p.waitForSelector('button:text-is("Copied")');
   assert.match(await p.evaluate(() => navigator.clipboard.readText()), /\/mcp$/);
   await hash(p, 'profile');
-  const [file] = await Promise.all([p.waitForEvent('download'), p.click('text=Download my trips')]);
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('.setting button:has-text("Download")')]);
   const data = JSON.parse(readFileSync(await file.path(), 'utf8'));
   assert(JSON.stringify(data).includes('Lisbon and Sintra'), Object.keys(data).join());
-  await p.click('text=Change password');
+  await p.click('.setting:has(b:text-is("Password")) button');
   await p.fill('#newpass', 'demo');
   await p.click('text=Save new password');
   await p.waitForSelector('text=Use at least 8 characters.');
@@ -188,7 +235,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
     await shot(p, `profile-${n}`);
   }
   await p.setViewportSize(SIZES.d.viewport);
-  ok('profile: name and currency, address to copy, download, password');
+  ok('profile: facts, name and currency, address to copy, download, password');
 
   await hash(p, 'profile');
   await p.click('text=Delete account');

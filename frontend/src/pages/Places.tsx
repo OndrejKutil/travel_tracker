@@ -116,7 +116,7 @@ export function placesPage(): Page {
           <nav className="chips" aria-label="Kinds of places">
             {tabs.map(([k, text]) => (
               <a key={k} className="chip" href={`#places/${k}`} aria-current={k === tab ? 'page' : undefined}>
-                {k in KINDS && <Icon name={k} />}
+                {(k in KINDS || k === 'favourites') && <Icon name={k === 'favourites' ? 'star' : k} />}
                 {text}
               </a>
             ))}

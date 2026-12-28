@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -11,7 +13,7 @@ import pytest
 from starlette.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import auth, connector as travel, main, places  # noqa: E402
+from app import ask as asking, auth, connector as travel, limits, main, places  # noqa: E402
 from app.settings import Settings  # noqa: E402
 from mcp.client import Client  # noqa: E402
 
@@ -183,6 +185,85 @@ def test_what_photon_found_is_sorted_with_our_cities():
     found = places.places(places.Found(q="matterhorn", found=[{"nonsense": 1}, {"properties": None, "geometry": {}}, peak, peak]))
     assert [(p["city"], p["kind"], p["country"], p["area"], p["osm"]) for p in found] == [("Matterhorn", "peak", "CH", "Zermatt", "N1")]
     assert places.places(places.Found(q="vienna", found=[]))[0]["country"] == "AT"
+
+
+def token(**claims):
+    return f"x.{base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=')}.y"
+
+
+async def test_tokens_are_asked_about_once_and_an_outage_is_not_a_refusal():
+    asked, answer = [], httpx.Response(200, json={"id": "u"})
+
+    def supabase(request):
+        asked.append(request.headers["authorization"])
+        return answer
+    verifier = auth.Verifier("https://ref.supabase.co", "k", httpx.MockTransport(supabase))
+    for junk in ("", "nonsense", "a.b.c", token(sub="u", exp=time.time() - 5)):
+        assert await verifier.verify_token(junk) is None
+    assert asked == []
+    good, bad = token(sub="u", exp=time.time() + 900), token(sub="v")
+    assert (await verifier.verify_token(good)).subject == "u" and (await verifier.verify_token(good)).subject == "u" and len(asked) == 1
+    answer = httpx.Response(503)
+    with pytest.raises(auth.Unreachable):
+        await verifier.verify_token(bad)
+    answer = httpx.Response(401, json={})
+    assert await verifier.verify_token(bad) is None and await verifier.verify_token(bad) is None and len(asked) == 3
+
+
+def test_an_outage_says_try_again(monkeypatch):
+    async def down(self, token):
+        raise auth.Unreachable
+    monkeypatch.setattr(auth.Verifier, "verify_token", down)
+    with TestClient(main.build(ENV), base_url="https://api.example") as client:
+        assert client.get("/api/places?q=koln", headers={"Authorization": "Bearer t"}).status_code == 503
+        assert client.post("/mcp", json={}, headers={"Authorization": "Bearer t"}).status_code == 503
+
+
+def test_large_and_frequent_requests_are_refused(monkeypatch):
+    signed(monkeypatch)
+    me = {"Authorization": "Bearer t"}
+    with TestClient(main.build(ENV), base_url="https://api.example") as client:
+        for path in ("/api/places", "/mcp"):
+            assert client.post(path, content=b"x" * (limits.BODY + 1)).status_code == 413
+            assert client.post(path, content=(b"x" * 100_000 for _ in range(20))).status_code == 413   # does not say how large
+        assert client.post("/api/places", json={"q": "vienna", "found": []}, headers=me).json()[0]["country"] == "AT"
+        for r in (client.get("/api/health"), client.post("/mcp", json={})):
+            assert "max-age" in r.headers["strict-transport-security"] and r.headers["x-content-type-options"] == "nosniff"
+        codes = [client.get("/api/usual?lat=99&lon=1&day=2027-01-01", headers=me).status_code for _ in range(61)]
+        assert codes[59:] == [200, 429]
+
+
+def test_services_are_asked_once_and_never_hold_up_the_rest(monkeypatch):
+    calls = []
+    monkeypatch.setattr(asking, "answers", asking.Answers(20))
+    monkeypatch.setattr(asking, "fetch", lambda url: calls.append(url) or b'{"a": 1}')
+    assert asking.ask("https://x/1") == asking.ask("https://x/1") == {"a": 1} and calls == ["https://x/1"]
+    asking.ask("https://x/2"), asking.ask("https://x/3")
+    assert list(asking.answers.kept) == ["https://x/2", "https://x/3"] and asking.answers.size == 16   # the oldest made room
+    for _ in range(asking.QUEUE):
+        asking.queue.acquire()
+    try:
+        assert asking.ask("https://x/4") is None and asking.ask("https://x/3") == {"a": 1}
+    finally:
+        for _ in range(asking.QUEUE):
+            asking.queue.release()
+
+
+def test_a_name_full_of_spaces_is_quick():
+    slow = {"properties": {"osm_type": "N", "osm_id": 1, "osm_key": "natural", "osm_value": "peak", "name": "a" + " " * 200_000 + "b", "countrycode": "CH"},
+            "geometry": {"coordinates": [7, 45]}}
+    began = time.monotonic()
+    places.places(places.Found(q="a", found=[slow]))
+    assert time.monotonic() - began < 1
+
+
+async def test_a_wrong_trip_is_not_a_lost_connection():
+    err, text, _ = await call("write_diary", {"trip_id": 9, "day": "2027-04-18", "text": "x"}, answer={"code": "42501", "message": "row-level security"}, status=403)
+    assert err and "no such trip" in text and "Reconnect" not in text
+    _, data, _ = await call("write_diary", {"trip_id": 9, "day": "2027-04-18", "text": "x"}, answer="before")
+    assert data == {"saved": "2027-04-18", "replaced": "before"}
+    _, _, sent = await call("update_list_item", {"id": 4, "undo": True})
+    assert sent == [("travel_list_set_deleted", {"p_ids": [4], "p_deleted": False})]
 
 
 def test_folding():

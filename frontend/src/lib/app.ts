@@ -1,11 +1,11 @@
 /* Loading, signing out, and what is on screen. */
 import { closeCard } from './spot';
-import { forget, rpc, SignedOut, wake } from './api';
+import { accountNow, forget, logout, rpc, SignedOut, signedIn, signInTurn, wake } from './api';
 import { drawMap } from './mapView';
-import { map } from './map';
+import { loadWorld, map } from './map';
 import { planner } from './planner/screen';
-import { loadPlans } from './planner/data';
-import { route } from './router';
+import { forgetPlans, loadPlans, sends, settled } from './planner/data';
+import { nav, route } from './router';
 import { state } from './state';
 import { storage } from './storage';
 import { update } from './store';
@@ -30,8 +30,32 @@ function takeCopy(copy: Copy) {
   loadPlans(copy.plans);
 }
 
+const popoverOpen = () => !!document.querySelector(':popover-open');
+/** Whether drawing anew would get in the way of what someone is doing. */
+const inUse = () => !!state.draft || !!state.spot || planner.busy() || popoverOpen();
+
+/** Draws again with data that came late, unless that would get in the way. */
+export function renderIfIdle() {
+  if (state.trips && !inUse()) render();
+}
+
 let woken = false;
-export async function load(show = true) {
+let latest = 0;
+let running = 0;
+let missed = false;
+
+/** Something new was left out because the page was in use. */
+export const catchUp = () => {
+  if (missed && state.trips && !inUse()) void load(true, true);
+};
+
+/** Fetches everything. `polite` leaves the page alone if someone started doing something meanwhile. */
+export async function load(show = true, polite = false, again = 0): Promise<void> {
+  const mine = ++latest;
+  const who = signInTurn();
+  const sent = sends();
+  const old = () => mine !== latest || who !== signInTurn();
+  running++;
   try {
     const [trips, home, plans, profile] = await Promise.all([
       rpc<Trip[]>('travel_data'),
@@ -39,17 +63,33 @@ export async function load(show = true) {
       rpc<PlanRow[]>('travel_plans'),
       rpc<Profile>('travel_profile'),
     ]);
+    if (old()) return;
+    // Something was saved while this was on its way: it may not be in the answer.
+    if (sends() !== sent && again < 3) {
+      await settled();
+      return old() ? undefined : await load(show, polite, again + 1);
+    }
+    missed = polite && !!state.trips && inUse();
+    if (missed) return;
     Object.assign(state, { trips, home, profile, stale: null });
     loadPlans(plans);
     storage.set('travel.copy', { at: Date.now(), trips, home, plans, profile });
     if (!woken) wake();
     woken = true;
   } catch (e) {
-    if (e instanceof SignedOut) return signOut();
+    if (old()) return;
+    if (e instanceof SignedOut) return signOut(true);
     const copy = savedCopy();
     if (!state.trips && copy) takeCopy(copy);
     state.stale = { at: copy?.at, why: (e as Error).message };
+    if (polite && state.trips && inUse()) {
+      missed = true;
+      return;
+    }
+  } finally {
+    running--;
   }
+  void loadWorld();
   state.dataVersion++;
   if (!state.trips?.some(t => yearsOf(t).includes(state.year))) state.year = '';
   if (show) render();
@@ -59,15 +99,48 @@ export async function load(show = true) {
 export function resume() {
   const copy = savedCopy();
   if (copy) takeCopy(copy);
-  return load();
+  void loadWorld();
+  return load(true, true);
 }
 
-export function signOut() {
-  forget();
-  loadPlans([]);
-  Object.assign(state, { trips: null, home: null, draft: null, profile: { name: '', currency: 'CZK' } });
-  history.replaceState(null, '', location.pathname.startsWith('/oauth/') ? location.pathname + location.search : '#');
+/** Takes everything of the account off the page. When the session ran out, the address stays for after signing in. */
+export function signOut(expired = false) {
+  if (document.body.classList.contains('full')) setFull(false);
+  forget(expired);
+  forgetPlans();
+  planner.forget();
+  Object.assign(state, {
+    ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },
+    profile: { name: '', currency: 'CZK' },
+  });
+  if (!expired) {
+    history.replaceState(null, '', '#');
+    nav.here = location.hash;
+  }
   render();
+}
+
+/** "Sign out": what was typed last is saved first. */
+export async function leave() {
+  planner.flush();
+  await Promise.race([settled(), new Promise(done => setTimeout(done, 3000))]);
+  logout();
+  signOut();
+}
+
+/** Another tab signed in or out. */
+export function followOtherTabs() {
+  const account = accountNow();
+  if (account === 'none') {
+    if (state.trips || state.expired) signOut();
+  } else if (account === 'other') location.reload();
+  else if (!signedIn()) {
+    if (state.trips && !state.draft?.dirty && !planner.dirty()) signOut(true);
+  } else if (!state.trips && !state.recovery && !running) {
+    state.expired = false;
+    render();
+    void load();
+  }
 }
 
 /** Draws the screen the address asks for. Never over a form with unsaved changes. */
@@ -85,8 +158,8 @@ export function render(move = true) {
 export function setFull(on: boolean) {
   document.body.classList.toggle('full', on);
   const button = document.getElementById('expand')!;
-  button.textContent = on ? 'Close map' : 'Full screen';
-  button.setAttribute('aria-pressed', String(on));
+  button.lastElementChild!.textContent = button.title = on ? 'Close the map' : 'Full screen';
+  for (const id of ['head', 'top', 'body']) document.getElementById(id)?.toggleAttribute('inert', on);
   map.full(on);
   if (!on) closeCard();
 }

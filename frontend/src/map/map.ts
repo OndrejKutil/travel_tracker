@@ -1,16 +1,17 @@
 /* The map: a real one (OpenFreeMap tiles, hills from Mapzen) in the page's colours, with the
    visited countries, places and routes on top. Knows nothing about loading or forms. */
 import { max, maxIndex, median, min, range } from 'd3-array';
-import { geoArea, geoBounds, geoContains, geoInterpolate } from 'd3-geo';
+import { geoArea, geoBounds, geoInterpolate } from 'd3-geo';
 import * as gl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { feature } from 'topojson-client';
 import type { Feature, FeatureCollection, Polygon, Position } from 'geojson';
-import { flat, inside, overseas, type Area, type Shape } from './geometry';
+import { flat } from './geometry';
 import { describe, NAMED } from './describe';
 import { house, marker, pin } from './icons';
 import { C, STYLE } from './style';
 import type { MapEvents, Shown, Target } from './types';
+import { ringsOf, world } from './world';
 import type { Place, Point } from '../lib/types';
 
 gl.setWorkerUrl(workerUrl);
@@ -23,18 +24,16 @@ const pointAt = (p: Point, properties: Record<string, unknown> = {}): Feature =>
   properties,
   geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
 });
-const ringsOf = (f: Area) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
 
 export type MapApi = ReturnType<typeof createMap>;
 
 export function createMap(root: HTMLElement, events: MapEvents) {
   const { onCountry, onRegion, onPlace, onPlan, onSpot, onHome, tipText } = events;
   let map: gl.Map;
-  let shapes: Shape[] = [];
-  let regions: Area[] = [];
   let ready = false;
   let last: Shown | null = null;
   let wanted: Target | null = null;
+  let spotted: Place | null = null;
   let full = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   try {
@@ -95,17 +94,9 @@ export function createMap(root: HTMLElement, events: MapEvents) {
       ],
       { layers: ['plan', 'home', 'mine', ...NAMED] },
     );
-  const country = ([lon, lat]: [number, number]) => shapes.find(s => geoContains(s, [lon, lat]))?.id || null;
+  const country = ([lon, lat]: [number, number]) => world.country({ lon, lat });
+  const { regionAt } = world;
   const inRegions = () => !!last?.regions && !full && map.getZoom() < 9;
-  const regionAt = (p: [number, number]) =>
-    (regions.find(f => ringsOf(f).some(c => inside(c, p)))?.id as string | undefined) || null;
-  const around = (p: Point) =>
-    [0, 45, 90, 135, 180, 225, 270, 315]
-      .map(a => (a * Math.PI) / 180)
-      .map((a): [number, number] => [
-        p.lon + (Math.cos(a) * 0.045) / Math.cos((p.lat * Math.PI) / 180),
-        p.lat + Math.sin(a) * 0.045,
-      ]);
 
   map.on('click', e => {
     const hit = near(e);
@@ -172,7 +163,11 @@ export function createMap(root: HTMLElement, events: MapEvents) {
   function paint() {
     if (!ready || !last) return;
     const { places, legs, colours, both = [], home } = last;
-    const by = (k: string) => shapes.map(s => s.id).filter(id => id && colours(id) === k);
+    const by = (k: string) =>
+      world
+        .shapes()
+        .map(s => s.id)
+        .filter(id => id && colours(id) === k);
     const fill: unknown[] = ['match', ['get', 'id']];
     const tones = [
       ['been', C.been],
@@ -258,7 +253,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
 
   /* A country is framed by its largest piece, so France does not include French Guiana. */
   function mainland(code: string) {
-    const s = shapes.find(x => x.id === code);
+    const s = world.shapes().find(x => x.id === code);
     if (!s) return null;
     const parts: Polygon[] = ringsOf(s).map(coordinates => ({ type: 'Polygon', coordinates }));
     return geoBounds(parts[maxIndex(parts, p => geoArea(p))]);
@@ -273,7 +268,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
       if (b) corners.push(...b);
     }
     const move = { duration: quick || still.matches || document.hidden ? 0 : 1100, maxZoom: wanted?.most || 6 };
-    for (const r of regions)
+    for (const r of world.areas())
       if (wanted?.region === r.id) corners.push(...(ringsOf(r).flatMap(c => c[0]) as [number, number][]));
     if (!corners.length)
       return void map.fitBounds(
@@ -298,26 +293,23 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     );
   }
 
+  function drawSpot() {
+    if (ready) source('spot').setData(collection(spotted ? [pointAt(spotted as Point)] : []));
+  }
+
   return {
-    async load(url: string, regionsUrl?: string) {
-      const json = (u: string) => fetch(u).then(r => r.json());
-      const [topo, areas] = await Promise.all([
-        json(url),
-        regionsUrl ? json(regionsUrl).catch(() => null) : null,
-        start,
-      ]);
-      if (areas) {
-        regions = areas.features;
-        source('regions').setData(areas);
-      }
-      const world = feature(topo, topo.objects.countries) as unknown as FeatureCollection;
-      shapes = overseas(world.features as Area[]).filter(s => s.id) as Shape[];
+    async load() {
+      await Promise.all([world.load(), start]);
+      source('regions').setData(collection(world.areas()));
       source('countries').setData(
-        collection(shapes.map(s => ({ type: 'Feature', properties: { id: s.id }, geometry: flat(s.geometry) }))),
+        collection(
+          world.shapes().map(s => ({ type: 'Feature', properties: { id: s.id }, geometry: flat(s.geometry) })),
+        ),
       );
       ready = true;
       paint();
       go(true);
+      drawSpot();
     },
     show(next: Shown) {
       last = next;
@@ -337,29 +329,9 @@ export function createMap(root: HTMLElement, events: MapEvents) {
       map.resize();
     },
     spot(p: Place | null) {
-      if (ready) source('spot').setData(collection(p ? [pointAt(p as Point)] : []));
+      spotted = p;
+      drawSpot();
     },
-    country: (p: Point) => country([p.lon, p.lat]),
-    sides: (p: { lat: number | null; lon: number | null }) =>
-      p.lat == null
-        ? []
-        : [
-            ...new Set(
-              around(p as Point)
-                .map(country)
-                .filter((c): c is string => !!c),
-            ),
-          ],
-    // A border peak marked just across the line still belongs to the nearest region.
-    region: (p: { lat: number | null; lon: number | null }) =>
-      p.lat == null
-        ? null
-        : regionAt([p.lon!, p.lat]) ||
-          around(p as Point)
-            .map(regionAt)
-            .find(Boolean) ||
-          null,
-    regions: () => regions.map(r => ({ id: r.id as string, name: r.properties.name as string })),
     center() {
       const c = map.getCenter();
       return map.getZoom() > 4 ? { lat: c.lat, lon: c.lng } : null;
@@ -371,16 +343,12 @@ export function createMap(root: HTMLElement, events: MapEvents) {
 /* Without WebGL the page works, only without the map. */
 function noMap() {
   return {
-    load: async (_url: string, _regionsUrl?: string) => {},
+    load: async () => {},
     show(_next: Shown) {},
     focus(_next: Target | null, _quick?: boolean) {},
     zoom(_by: number) {},
     full(_on: boolean) {},
     spot(_p: Place | null) {},
-    country: (_p: Point) => null as string | null,
-    sides: (_p: { lat: number | null; lon: number | null }) => [] as string[],
-    region: (_p: { lat: number | null; lon: number | null }) => null as string | null,
-    regions: () => [] as { id: string; name: string }[],
     center: () => null as Point | null,
     raw: undefined as gl.Map | undefined,
   };

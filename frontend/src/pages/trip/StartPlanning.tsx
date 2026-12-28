@@ -25,6 +25,7 @@ export function StartPlanning({ trip: t }: { trip: Trip }) {
         rating: t.rating ?? null,
         ...change,
         stops: t.stops.map(stored),
+        known: t.stops.flatMap(s => s.id ?? []),
       },
     });
   async function go() {

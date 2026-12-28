@@ -31,7 +31,13 @@ export function Tray({ trip: t, day, idea }: { trip: Trip; day: string | null; i
   const chip = (e: Thing) => {
     if (ui.removing && e.item)
       return (
-        <button key={e.key} type="button" className="chip danger" onClick={() => remove(t, 'item', e.item!, e.name)}>
+        <button
+          key={e.key}
+          type="button"
+          className="chip danger"
+          data-focus={`chip-${e.key}`}
+          onClick={() => remove(t, 'item', e.item!, e.name)}
+        >
           {`Remove ${e.name}`}
         </button>
       );
@@ -43,13 +49,20 @@ export function Tray({ trip: t, day, idea }: { trip: Trip; day: string | null; i
       );
     if (day)
       return (
-        <button key={e.key} type="button" className="chip" data-key={e.key} onClick={() => pickDay(t, e.key, day)}>
+        <button
+          key={e.key}
+          type="button"
+          className="chip"
+          data-key={e.key}
+          data-focus={`chip-${e.key}`}
+          onClick={() => pickDay(t, e.key, day)}
+        >
           <Icon name="plus" />
           {e.name}
         </button>
       );
     return (
-      <span key={e.key} data-key={e.key} className="chip-wrap">
+      <span key={e.key} data-key={e.key} data-focus={`chip-${e.key}`} className="chip-wrap">
         <DayMenu
           trip={t}
           itemKey={e.key}

@@ -2,11 +2,11 @@
 import { pairs } from 'd3-array';
 import { render } from '../app';
 import { dragBetween } from '../dnd';
+import { gently } from '../dom';
 import { addDays, dow, km, money, today, uniq } from '../format';
 import type { Leg, PlanPin, Target } from '../map';
-import { nav } from '../router';
+import { left, nav } from '../router';
 import { state } from '../state';
-import { toast } from '../toast';
 import type { MaybePoint, Place, Stay, Transport, Trip } from '../types';
 import * as data from './data';
 import { newForm, putSpot, type PlanForm } from './forms';
@@ -56,7 +56,8 @@ export function where(t: Trip): Where {
 
 function focusAsked() {
   if (!ui.focus) return;
-  document.querySelector<HTMLElement>(`[data-focus="${ui.focus}"]`)?.focus({ preventScroll: true });
+  const there = document.querySelector<HTMLElement>(`[data-focus="${ui.focus}"]`);
+  (there?.matches('span') ? there.querySelector('button') : there)?.focus({ preventScroll: true });
   ui.focus = null;
 }
 /* Draws again without losing the place on the page. */
@@ -96,6 +97,7 @@ export const planner = {
   visited: data.visitedFromPlan,
   shift: data.shift,
   dirty: () => !!ui.form?.dirty,
+  wouldLose: data.wouldLose,
   busy: () => data.saving() || !!ui.open || !!ui.adding || !!ui.form || document.body.classList.contains('dragging'),
   /** Called when a screen is drawn anew. */
   enter() {
@@ -104,11 +106,17 @@ export const planner = {
     ui.shown = where(t);
     const { sub } = ui.shown;
     if (sub !== 'day' && ui.adding === 'day') ui.adding = null;
-    if (sub === 'stay' || sub === 'transport') ui.form = newForm(t, sub, state.view.arg);
+    if (sub === 'stay' || sub === 'transport') ui.form = left.take('form') ?? newForm(t, sub, state.view.arg);
   },
+  /** Closes the form; what was in it when it had changes. */
   drop() {
-    if (ui.form?.dirty) toast('Your changes were not saved');
+    const { form } = ui;
     ui.form = null;
+    return form?.dirty ? form : null;
+  },
+  /** The account left this page. */
+  forget() {
+    Object.assign(ui, { open: null, adding: null, removing: false, form: null, shown: null, focus: null });
   },
   /** After moving to another screen: straight to the field or the row that was asked for. */
   arrived() {
@@ -207,7 +215,7 @@ export const planner = {
   /** A pin was pressed: show its row. */
   hit(key: string) {
     const shown = ui.shown;
-    if (!key || !shown) return;
+    if (!key || !shown || ui.form?.dirty) return;
     const [type, id] = key.split(':');
     if (shown.sub === 'all' && type === 'item') {
       const x = data.planOf(shown.t).items.find(y => y.id === +id)!;
@@ -222,7 +230,7 @@ export const planner = {
     const li = document.getElementById(`row-${key}`);
     document.querySelector('li.here')?.classList.remove('here');
     li?.classList.add('here');
-    li?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    li?.scrollIntoView({ block: 'center', behavior: gently() });
   },
   /** What can be done with a place selected on the map. */
   actions(): [label: string, act: (p: Place) => void][] | null {

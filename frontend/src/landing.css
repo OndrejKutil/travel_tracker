@@ -1,27 +1,106 @@
 /* The landing page and the connector guide. */
-.hero { padding-top: 28px; }
-.hero h1 { max-width: 14ch; font-size: clamp(2.5rem, 6vw, 4.25rem); line-height: 1.05; letter-spacing: -.03em; }
-.hero .lead { max-width: 46ch; margin-top: 18px; font-size: 1.25rem; text-wrap: pretty; }
-.hero .row { margin-top: 28px; }
-.shot { display: block; margin-top: 44px; }
-.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); }
-.landing section { padding-top: 64px; }
-.landing section > p, .guide section > p { max-width: 62ch; font-size: 1.0625rem; color: var(--muted); text-wrap: pretty; }
-.landing h2 { font-size: 2rem; letter-spacing: -.015em; text-wrap: balance; }
-.landing .last { padding-block: 88px 40px; }
-.landing .last .btn { margin-top: 24px; }
+/* Pages that use the whole width: the header lies on the globe. */
+.bare #head { position: absolute; inset: 0 0 auto; border: 0; background: none; pointer-events: none; }
+.bare #head > * { pointer-events: auto; }
+.bare #head .home { flex: none; margin-right: auto; }
+.bare #head .up { display: none; }
+.bare #head .in { padding: 0 4px; }
+.bare #top, .bare #body { padding: 0; }
+.bare { --side: max(64px, calc((100vw - 1440px) / 2 + 64px)); }
+.bare #head { padding-inline: var(--side); }
+
+.hero { position: relative; height: clamp(640px, 100vh, 960px); height: clamp(640px, 100svh, 960px); overflow: hidden; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.ask { position: absolute; left: var(--side); top: 50%; translate: 0 -50%; width: 460px; pointer-events: none; }
+.ask > * > *, .ask .btn { pointer-events: auto; }
+.ask h1 { font-size: clamp(4rem, 6.4vw, 5.75rem); line-height: 1; letter-spacing: -.035em; }
+.ask form { display: block; max-width: 380px; margin-top: 28px; }
+.ask form p { min-height: 3em; margin-top: 12px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.ask .btn { margin-top: 28px; }
+.bare .btn { min-height: 52px; padding-inline: 28px; font-size: 1.0625rem; }
+
+.landing > section { max-width: 1440px; margin-inline: auto; padding-inline: 64px; }
+.landing h2 { margin: 0; font-size: clamp(2.25rem, 4.2vw, 3.75rem); line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+.landing small { display: block; font-size: .9375rem; color: var(--muted); }
+.show-plan { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: center; padding-block: 112px; }
+.show-days { display: flex; gap: 8px; margin-top: 40px; }
+.show-days button { display: grid; place-content: center; width: 72px; height: 66px; border: 1px solid var(--line); border-radius: 14px; font-size: .9375rem; font-weight: 500; line-height: 1.3; text-align: center; transition: background .15s, color .15s; }
+.show-days b { display: block; font-size: 1.25rem; }
+.show-days button:hover { background: var(--raise); }
+.show-days [aria-pressed=true], .show-days [aria-pressed=true]:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.show-plan ol { min-height: 213px; margin-top: 20px; }
+.show-plan li { display: flex; align-items: center; gap: 16px; min-height: 71px; border-bottom: 1px solid var(--line); font-weight: 500; font-variant-numeric: tabular-nums; }
+.show-plan li b { font-size: 1.0625rem; font-weight: 600; }
+.show-plan li small { font-weight: 400; }
+.show-plan li :nth-child(2) { flex: 1; min-width: 0; }
+.show-plan .no { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wish-tint); color: var(--wish); font-size: .9375rem; font-weight: 700; }
+.show-map { display: grid; overflow: hidden; border-radius: 28px; background: var(--raise); }
+.show-map img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; transition: opacity .35s cubic-bezier(.2, .8, .2, 1); }
+.show-map .on { opacity: 1; }
+.show-claude { padding-block: 40px 112px; }
+.show-claude > div { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 760px; margin: 48px 0 0 auto; }
+.said { align-self: flex-end; max-width: 560px; padding: 20px 28px; border-radius: 26px 26px 6px 26px; background: var(--tint); font-size: 1.4375rem; line-height: 1.4; }
+.answer { display: flex; align-items: center; gap: 18px; padding: 20px 28px; border-radius: 26px 26px 26px 6px; background: var(--raise); }
+.answer > span { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: var(--on-blue); }
+.answer b { display: block; font-size: 1.3125rem; font-weight: 600; }
+.answer small { font-size: 1rem; }
+.show-claude .link { align-self: flex-end; margin-top: 10px; }
+.landing .last { display: flex; flex-direction: column; align-items: center; gap: 30px; padding-block: 72px 128px; text-align: center; }
+.landing .last h2 { max-width: 14ch; font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.03; letter-spacing: -.035em; }
+.landing footer { border-top: 1px solid var(--line); font-size: .9375rem; color: var(--muted); }
+.landing footer div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; max-width: 1440px; margin-inline: auto; padding: 20px 64px; }
+.landing footer span { flex: 1 1 300px; }
+.landing footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.landing footer a:hover { color: var(--ink); }
+
+.signup { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; }
+.signup canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.signup > div { position: relative; z-index: 1; width: 400px; max-width: 100%; margin-left: var(--side); padding: calc(var(--bar) + 72px) 0 48px; }
+.signup h1 { font-size: 3.25rem; line-height: 1.05; letter-spacing: -.03em; }
+.signup form { gap: 28px; margin-top: 40px; }
+
+@media (max-width: 999px) {
+  .bare { --side: 40px; }
+  .hero { height: clamp(600px, 100vh, 900px); height: clamp(600px, 100svh, 900px); }
+  .ask { inset: calc(var(--bar) + 24px) var(--side) 24px; translate: none; width: auto; display: flex; flex-direction: column; }
+  .ask h1 { font-size: clamp(2.5rem, 11.8vw, 4.5rem); }
+  .ask form { width: 100%; margin-top: 18px; }
+  .ask form p { min-height: 1.5em; }
+  .ask form .muted { color: var(--ink); }   /* it may lie on the globe */
+  .ask .btn { width: 100%; max-width: 420px; margin-top: auto; }
+  .landing > section, .landing footer div { padding-inline: 40px; }
+  .show-plan { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 72px; }
+  .show-days { margin-top: 24px; }
+  .show-map { border-radius: 18px; }
+  .show-claude { padding-block: 40px 72px; }
+  .show-claude > div { margin-top: 28px; }
+  .landing .last { gap: 22px; padding-block: 56px 80px; }
+  .landing .last .mark { width: 72px; height: 72px; }
+  .signup { display: flex; flex-direction: column; }
+  .signup > div { width: auto; max-width: 480px; margin-inline: var(--side); padding: calc(var(--bar) + 28px) 0 20px; }
+  .signup h1 { font-size: 2.5rem; }
+  .signup canvas { position: static; flex: 1; height: auto; min-height: 220px; }
+}
+@media (max-width: 720px) {
+  .bare { --side: 20px; }
+  .landing > section, .landing footer div { padding-inline: 20px; }
+  .show-map { aspect-ratio: 1; }
+  .show-map img { height: 100%; object-fit: cover; scale: 1.7; transform-origin: 46% 46%; }
+  .said { padding: 16px 20px; font-size: 1.125rem; }
+  .answer { padding: 16px 20px; }
+  .answer b { font-size: 1.125rem; }
+  .show-claude .link { align-self: flex-start; }
+}
+
 .asks { max-width: 62ch; margin-top: 20px; }
 .asks li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 1.125rem; }
+.guide section > p { max-width: 62ch; font-size: 1.0625rem; color: var(--muted); text-wrap: pretty; }
 .guide section { max-width: 720px; padding-top: 36px; }
 .guide section > p { margin-top: 14px; }
 .guide .steps { max-width: 62ch; }
 .guide .steps li { padding: 5px 0; }
 .guide .steps .address { margin: 10px 0 6px; }
 .guide .asks { margin-top: 0; }
-@media (max-width: 700px) {
-  .landing section { padding-top: 48px; }
-  .landing .last { padding-block: 60px 24px; }
-}
 #head .in, #head .up { white-space: nowrap; }
 #head .in { padding: 0 14px; color: var(--ink); font-weight: 500; text-decoration: none; }
 #head .in:hover { color: var(--blue); }

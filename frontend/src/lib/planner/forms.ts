@@ -165,8 +165,9 @@ export async function saveForm(form: PlanForm) {
   const id = await send<number>('travel_plan_save', { p_trip: t.id, p_type: type, p: v });
   const list = planOf(t)[type === 'stay' ? 'stays' : 'transport'] as { id: number }[];
   const kept = { position: 1e5, ...v, id, ...(type === 'stay' ? { name: v.name.trim() } : {}) };
-  if (old) list[list.indexOf(old)] = kept;
-  else list.push(kept);
+  const i = old ? list.findIndex(x => x.id === old.id) : -1; // the list may have been fetched again
+  if (i < 0) list.push(kept);
+  else list[i] = kept;
   if (form.type === 'transport') {
     const next = form.v;
     if (!form.old || form.old.leaves_on !== next.leaves_on || form.old.leaves_at !== next.leaves_at) {
