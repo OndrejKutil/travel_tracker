@@ -80,7 +80,12 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
         <p className="bad" role="alert">
           {error}
         </p>
-        {sent && <p role="status">If this email has an account, a link is on its way.</p>}
+        {sent && (
+          <p role="status">
+            If this email has an account, a link is on its way. Look in spam too. Only a few emails go out each hour, so
+            if nothing comes, try again later.
+          </p>
+        )}
         <div className="row left">
           <button className="btn" disabled={busy}>
             Send the link

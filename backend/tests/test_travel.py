@@ -127,8 +127,8 @@ async def test_planning_sends_only_what_was_given():
     assert sent[0][1]["p"] == {"name": "Hut", "check_in": "2027-04-18", "check_out": "2027-04-19", "status": "option"}
     _, _, sent = await call("save_transport", {"trip_id": 3, "id": 4, "leaves_at": "07:05", "clear": ["price"]}, answer=4)
     assert sent[0][1]["p"] == {"id": 4, "leaves_at": "07:05", "price": None}
-    _, _, sent = await call("update_trip", {"trip_id": 3, "verdict": "yes", "months": [5, 9]})
-    assert sent[0][1]["p"] == {"verdict": "yes", "months": [5, 9]}
+    _, _, sent = await call("update_trip", {"trip_id": 3, "length_days": 6, "months": [5, 9]})
+    assert sent[0][1]["p"] == {"length_days": 6, "months": [5, 9]}
 
 
 @pytest.mark.parametrize("name,args", [

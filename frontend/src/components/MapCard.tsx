@@ -16,7 +16,7 @@ import {
   KINDS,
   keyOf,
   newStop,
-  openIdeas,
+  ideas,
   plansFor,
   real,
   stopName,
@@ -94,7 +94,7 @@ export function MapCard({ spot }: { spot: Place }) {
 
   const planning = !state.draft && planner.actions();
   const recent = real().slice(0, 6);
-  const more = openIdeas().slice(0, 6);
+  const more = ideas().slice(0, 6);
   const targets: (Choice | '-')[] = [
     { label: 'New trip', pick: () => send('new') },
     { label: 'New idea', pick: () => send('new-idea') },

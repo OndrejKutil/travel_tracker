@@ -6,7 +6,7 @@ import { TripRows } from '../components/TripRows';
 import { range } from '../lib/format';
 import { countdown, nextTrip } from '../lib/next';
 import { state } from '../lib/state';
-import { homeTitle, listing, openIdeas, real, shown } from '../lib/trips';
+import { homeTitle, listing, ideas, real, shown } from '../lib/trips';
 import type { Trip } from '../lib/types';
 import type { Page } from './types';
 
@@ -53,7 +53,7 @@ function Trips() {
 }
 
 function Ideas() {
-  const ideas = openIdeas();
+  const list = ideas();
   return (
     <section>
       <div className="row">
@@ -62,10 +62,10 @@ function Ideas() {
           Add an idea
         </a>
       </div>
-      {ideas.length ? <IdeaRows ideas={ideas.slice(0, 4)} /> : <NoIdeas />}
-      {ideas.length > 4 && (
+      {list.length ? <IdeaRows ideas={list.slice(0, 4)} /> : <NoIdeas />}
+      {list.length > 4 && (
         <a className="link" href="/ideas">
-          See all {ideas.length} ideas
+          See all {list.length} ideas
         </a>
       )}
     </section>
