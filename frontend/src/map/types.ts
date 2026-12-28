@@ -33,6 +33,11 @@ export interface Target {
   most: number;
   overview?: boolean;
 }
+/** Where the map is looking. */
+export interface View {
+  center: [number, number];
+  zoom: number;
+}
 export interface MapEvents {
   onCountry: (code: string | null) => boolean;
   onRegion: (id: string | null) => boolean;

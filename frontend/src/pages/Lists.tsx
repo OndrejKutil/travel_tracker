@@ -1,6 +1,7 @@
 /* Trips, one country, one region. */
+import { Icon } from '../components/Icon';
 import { ScopePicker, YearPicker } from '../components/Pickers';
-import { TripTable } from '../components/TripTable';
+import { TripRows, TripsByYear } from '../components/TripRows';
 import { uniq } from '../lib/format';
 import { map } from '../lib/map';
 import { state } from '../lib/state';
@@ -20,7 +21,7 @@ export function tripsPage(): Page {
         </div>
       </div>
     ),
-    body: list.length ? <TripTable trips={list} /> : <p className="muted">No trips yet.</p>,
+    body: list.length ? <TripsByYear trips={list} /> : <p className="muted">No trips yet.</p>,
   };
 }
 
@@ -29,21 +30,23 @@ function placePage(back: [href: string, text: string], title: string, names: str
   return {
     top: (
       <>
-        <a className="link" href={back[0]}>
+        <a className="link back" href={back[0]}>
+          <Icon name="left" />
           {back[1]}
         </a>
-        <div className="row">
-          <h1>{title}</h1>
+        <h1>{title}</h1>
+        <p className="lead">{trips.length ? names || 'No places noted' : `No trips there in ${year}.`}</p>
+        <div className="pickers">
           <YearPicker />
         </div>
-        <p className="lead">{trips.length ? names || 'No places noted' : `No trips there in ${year}.`}</p>
       </>
     ),
     map: true,
-    body: (
+    stage: 'after',
+    body: trips.length > 0 && (
       <section>
         <h2>{year ? `Trips in ${year}` : 'Trips'}</h2>
-        {trips.length > 0 && <TripTable trips={trips} />}
+        <TripRows trips={trips} />
       </section>
     ),
   };

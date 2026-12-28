@@ -7,13 +7,19 @@ import { planner } from './planner/screen';
 import { state } from './state';
 import { countryName, keyOf, plansFor, regionName, regionVisits, tripsAt, visits } from './trips';
 import type { MapEvents } from '../map/map';
+import type { Place } from './types';
 
 export const mapEvents: MapEvents = {
   onCountry: c => {
-    if (!c || !state.trips || state.draft || planner.dirty()) return false;
+    if (!c || !state.trips || planner.dirty()) return false;
+    if (state.draft) {
+      void openCard({ city: null, country: c, lat: null, lon: null });
+      return true;
+    }
     if (visits(c).length) go(`/country/${c}`);
     else if (plansFor(c).length) go(`/trip/${plansFor(c)[0].id}`);
-    else return false;
+    else if (planner.actions()) return false;
+    else void openCard({ city: null, country: c, lat: null, lon: null });
     return true;
   },
   onPlace: key => {
@@ -29,8 +35,13 @@ export const mapEvents: MapEvents = {
       li?.scrollIntoView({ block: 'center', behavior: gently() });
       return true;
     }
-    if (list.length) go(list.length === 1 ? `/trip/${list[0].id}` : `/country/${key.slice(0, 2)}`);
-    return list.length > 0;
+    if (!list.length) return false;
+    if (list.length === 1) go(`/trip/${list[0].id}`);
+    else {
+      const s = list.flatMap(t => t.stops).find(x => x.city && x.lat != null && keyOf(x) === key)!;
+      void openCard({ ...s, area: s.area || ' ' } as Place);
+    }
+    return true;
   },
   onRegion: id => {
     if (!id || state.draft || !regionVisits(id).length) return false;

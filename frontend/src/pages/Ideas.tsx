@@ -83,6 +83,7 @@ export function ideasPage(): Page {
       </div>
     ),
     map: wanted().length > 0,
+    stage: 'after',
     body: ideas().length ? (
       <Ideas />
     ) : (

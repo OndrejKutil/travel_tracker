@@ -1,6 +1,7 @@
 import { go, renew } from './lib/address';
 import './style.css';
 import './landing.css';
+import './home.css';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

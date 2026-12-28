@@ -1,7 +1,8 @@
 /* The map: a real one (OpenFreeMap tiles, hills from Mapzen) in the page's colours, with the
    visited countries, places and routes on top. Knows nothing about loading or forms. */
-import { max, maxIndex, median, min, range } from 'd3-array';
+import { max, maxIndex, median, min, minIndex, range } from 'd3-array';
 import { geoArea, geoBounds, geoInterpolate } from 'd3-geo';
+import { crowd } from './crowd';
 import * as gl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -10,7 +11,7 @@ import { flat } from './geometry';
 import { describe, NAMED } from './describe';
 import { house, marker, pin } from './icons';
 import { C, STYLE } from './style';
-import type { MapEvents, Shown, Target } from './types';
+import type { MapEvents, Shown, Target, View } from './types';
 import { ringsOf, world } from './world';
 import type { Place, Point } from '../lib/types';
 
@@ -35,6 +36,13 @@ export function createMap(root: HTMLElement, events: MapEvents) {
   let wanted: Target | null = null;
   let spotted: Place | null = null;
   let full = false;
+  /** Whether someone moved the map since it was last framed; then nothing but asking moves it again. */
+  let moved = false;
+  let framed = '';
+  let painted = '';
+  let goal: number | null = null; // where the zoom buttons are heading
+  let touched = -Infinity;
+  let pressed: gl.Point | null = null; // its name is not said again until the pointer moves away
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   try {
     map = new gl.Map({
@@ -86,30 +94,50 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     }),
   );
 
-  const near = (e: gl.MapMouseEvent) =>
-    map.queryRenderedFeatures(
+  /* What is under the pointer, the nearest pin first: pins may lie on each other. A pin's name counts as the pin. */
+  const PINS = ['plan', 'home', 'mine'];
+  const near = (e: gl.MapMouseEvent) => {
+    const { x, y } = e.point;
+    const hit = map.queryRenderedFeatures(
       [
-        [e.point.x - 9, e.point.y - 9],
-        [e.point.x + 9, e.point.y + 9],
+        [x - 9, y - 9],
+        [x + 9, y + 9],
       ],
-      { layers: ['plan', 'home', 'mine', ...NAMED] },
+      { layers: [...PINS, ...NAMED] },
     );
+    const away = (f: gl.MapGeoJSONFeature) => {
+      const p = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+      return Math.hypot(p.x - x, p.y - y);
+    };
+    const pins = hit.filter(f => PINS.includes(f.layer.id));
+    if (pins.length) {
+      const first = pins[minIndex(pins, away)];
+      return [first, ...hit.filter(f => f !== first)];
+    }
+    const names = map.queryRenderedFeatures(e.point, { layers: ['mine-name', 'plan-name'] });
+    return [...names, ...hit];
+  };
+  const isMine = (f: gl.MapGeoJSONFeature) => f.layer.id === 'mine' || f.layer.id === 'mine-name';
+  const isPlan = (f: gl.MapGeoJSONFeature) => f.layer.id === 'plan' || f.layer.id === 'plan-name';
   const country = ([lon, lat]: [number, number]) => world.country({ lon, lat });
   const { regionAt } = world;
   const inRegions = () => !!last?.regions && !full && map.getZoom() < 9;
 
   map.on('click', e => {
+    tip();
+    pressed = e.point;
     const hit = near(e);
-    const mine = hit.find(f => f.layer.id === 'mine');
+    const mine = hit.find(isMine);
     const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-    const planned = hit.find(f => f.layer.id === 'plan');
+    const planned = hit.find(isPlan);
     if (planned) return onPlan(planned.properties.key);
     if (mine && onPlace(mine.properties.key)) return;
     if (!mine && hit.some(f => f.layer.id === 'home')) return onHome();
     const named = NAMED.map(l => hit.find(f => f.layer.id === l)).find(Boolean);
-    if (inRegions() && onRegion(regionAt(at))) return;
+    const region = inRegions() ? regionAt(at) : null;
+    if (onRegion(region)) return;
     if (named) return onSpot(describe(named, e.lngLat));
-    const far = map.getZoom() < 6 && !full;
+    const far = map.getZoom() < 6 && !full && !region;
     if (far && onCountry(country(at))) return;
     onSpot(
       far
@@ -129,11 +157,11 @@ export function createMap(root: HTMLElement, events: MapEvents) {
   function tip(e?: gl.MapMouseEvent) {
     const el = document.getElementById('tip')!;
     const hit = e && near(e);
-    const mine = hit?.find(f => f.layer.id === 'mine');
+    const mine = hit?.find(isMine);
     let say = '';
     if (e && hit) {
       const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-      if (hit.some(f => f.layer.id === 'plan')) say = '';
+      if (hit.some(isPlan)) say = '';
       else if (mine) say = tipText.place(mine.properties.key);
       else if (hit.some(f => f.layer.id === 'home')) say = tipText.home();
       else if (inRegions() && regionAt(at)) say = tipText.region(regionAt(at)!);
@@ -148,15 +176,40 @@ export function createMap(root: HTMLElement, events: MapEvents) {
     el.style.top = `${Math.max(8, o.clientY - 40)}px`;
   }
   let waiting = 0;
+  // After a tap the browser also reports a mouse that is not there; its name would stay on the screen.
+  map.on('touchstart', () => {
+    touched = performance.now();
+    tip();
+  });
+  map.on('touchend', () => (touched = performance.now()));
   map.on('mousemove', e => {
+    if (performance.now() - touched < 1000) return;
+    if (pressed && pressed.dist(e.point) > 3) pressed = null;
     if (!waiting)
       waiting = requestAnimationFrame(() => {
         waiting = 0;
-        if (!map.isMoving()) tip(e);
+        if (!map.isMoving() && !pressed) tip(e);
       });
   });
   map.on('mouseout', () => tip());
-  map.on('movestart', () => tip());
+  map.on('movestart', e => {
+    tip();
+    if ((e as { originalEvent?: Event }).originalEvent) {
+      moved = true;
+      goal = null;
+    }
+  });
+  map.on('moveend', () => (goal = null));
+  // A map nobody moved is framed again when its size changes.
+  const size = () => `${root.clientWidth}x${root.clientHeight}`;
+  let settling: ReturnType<typeof setTimeout>;
+  map.on('resize', () => {
+    clearTimeout(settling);
+    if (moved || !framed || size() === framed) return;
+    settling = setTimeout(() => {
+      if (!moved && root.clientWidth && size() !== framed) go(true);
+    }, 150);
+  });
 
   const source = (id: string) => map.getSource(id) as gl.GeoJSONSource;
 
@@ -168,6 +221,9 @@ export function createMap(root: HTMLElement, events: MapEvents) {
         .shapes()
         .map(s => s.id)
         .filter(id => id && colours(id) === k);
+    const key = JSON.stringify([last, world.shapes().map(s => colours(s.id!))]);
+    if (key === painted) return;
+    painted = key;
     const fill: unknown[] = ['match', ['get', 'id']];
     const tones = [
       ['been', C.been],
@@ -261,12 +317,17 @@ export function createMap(root: HTMLElement, events: MapEvents) {
 
   function go(quick?: boolean) {
     if (!ready || !root.clientWidth) return;
+    framed = size();
+    moved = false;
+    goal = null;
     map.resize();
-    const corners: [number, number][] = (wanted?.points || []).map(p => [p.lon, p.lat]);
+    const each: [number, number][][] = (wanted?.points || []).map(p => [[p.lon, p.lat]]);
     for (const c of wanted?.countries || []) {
       const b = mainland(c);
-      if (b) corners.push(...b);
+      if (b) each.push(b);
     }
+    const together = wanted?.overview ? crowd(each) : null;
+    const corners = (together || each).flat();
     const move = { duration: quick || still.matches || document.hidden ? 0 : 1100, maxZoom: wanted?.most || 6 };
     for (const r of world.areas())
       if (wanted?.region === r.id) corners.push(...(ringsOf(r).flatMap(c => c[0]) as [number, number][]));
@@ -280,7 +341,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
       );
     const lons = corners.map(c => c[0]);
     const lats = corners.map(c => c[1]);
-    // On a phone the whole world is too small to read, so start where most places are.
+    // On a phone the whole world is too small to read, so start in the middle of it.
     if (wanted!.overview && root.clientWidth < 600 && max(lons)! - min(lons)! > 90)
       return void map.easeTo({ center: [median(lons)!, median(lats)!], zoom: 2.4, duration: move.duration });
     const pad = Math.min(root.clientWidth, root.clientHeight) * 0.13 + 12;
@@ -294,7 +355,7 @@ export function createMap(root: HTMLElement, events: MapEvents) {
   }
 
   function drawSpot() {
-    if (ready) source('spot').setData(collection(spotted ? [pointAt(spotted as Point)] : []));
+    if (ready) source('spot').setData(collection(spotted?.lat != null ? [pointAt(spotted as Point)] : []));
   }
 
   return {
@@ -315,18 +376,63 @@ export function createMap(root: HTMLElement, events: MapEvents) {
       last = next;
       paint();
     },
-    focus(next: Target | null, quick?: boolean) {
+    /** Shows what the screen is about. */
+    frame(next: Target | null, quick?: boolean) {
       wanted = next;
       go(quick);
     },
+    /** Goes to something that was picked. */
+    focus(next: Target | null, quick?: boolean) {
+      wanted = next;
+      go(quick);
+      moved = true;
+    },
+    /** New data came: shows it, unless someone is looking at a part of the map they chose. */
+    settle(next: Target | null) {
+      const same = JSON.stringify(next) === JSON.stringify(wanted);
+      wanted = next;
+      if (!same && !moved) go();
+    },
     zoom(by: number) {
-      map.easeTo({ zoom: map.getZoom() + by, duration: still.matches ? 0 : 250 });
+      moved = true;
+      const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), (goal ?? map.getZoom()) + by));
+      map.easeTo({ zoom, duration: still.matches ? 0 : 250 });
+      goal = map.isMoving() ? zoom : null;
     },
     full(on: boolean) {
       full = on;
+      map.resize();
+    },
+    /** Whether one finger and the wheel move the map. Not where that would keep the page from scrolling. */
+    free(on: boolean) {
       if (on) map.cooperativeGestures.disable();
       else map.cooperativeGestures.enable();
+    },
+    /** Where the map is, when someone moved it there. */
+    view(): View | null {
+      const { lng, lat } = map.getCenter();
+      return moved ? { center: [lng, lat], zoom: map.getZoom() } : null;
+    },
+    look(at: View) {
       map.resize();
+      framed = size();
+      map.jumpTo(at);
+      moved = true;
+    },
+    /** Moves the map up when the card, which starts at `top` in the window, lies on the spot. */
+    uncover(p: Point, top: number, right: number) {
+      const look = () => {
+        if (spotted?.lat !== p.lat || spotted?.lon !== p.lon) return;
+        const box = root.getBoundingClientRect();
+        const at = map.project([p.lon, p.lat]);
+        const by = Math.min(box.top + at.y - (top - 28), at.y - 80);
+        if (by > 0 && box.left + at.x < right + 20) {
+          moved = true;
+          map.panBy([0, by], { duration: still.matches ? 0 : 300 });
+        }
+      };
+      if (map.isMoving()) map.once('moveend', look);
+      else look();
     },
     spot(p: Place | null) {
       spotted = p;
@@ -345,9 +451,15 @@ function noMap() {
   return {
     load: async () => {},
     show(_next: Shown) {},
+    frame(_next: Target | null, _quick?: boolean) {},
     focus(_next: Target | null, _quick?: boolean) {},
     zoom(_by: number) {},
+    settle(_next: Target | null) {},
     full(_on: boolean) {},
+    free(_on: boolean) {},
+    view: () => null as View | null,
+    look(_at: View) {},
+    uncover(_p: Point, _top: number, _right: number) {},
     spot(_p: Place | null) {},
     center: () => null as Point | null,
     raw: undefined as gl.Map | undefined,

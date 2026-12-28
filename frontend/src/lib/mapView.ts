@@ -7,7 +7,9 @@ import { state } from './state';
 import { ahead, been, homeCountry, hasRegions, inCurrentScope, isLocal, keyOf, regionsBeen, wanted } from './trips';
 import type { Point, Stop } from './types';
 
-export function drawMap(move: boolean) {
+/** Shows the screen on the map. `move` frames it too; 'gently' only when nobody moved the map themselves. */
+export function drawMap(move: boolean | 'gently') {
+  const frame = move === 'gently' ? map.settle : map.frame;
   const { view, trips, draft, home, scope, year } = state;
   const list = trips ? been() : [];
   const one = view.name === 'trip' ? trips?.find(t => t.id === view.id) : undefined;
@@ -17,7 +19,7 @@ export function drawMap(move: boolean) {
     document.body.classList.add('wish');
     legend.hidden = true;
     map.show({ places: [], legs: m.legs, colours: () => '', home, regions: null, plan: m.pins });
-    if (move) map.focus(m.focus);
+    if (move) frame(m.focus);
     return;
   }
   const stops = draft ? draft.stops : one?.stops;
@@ -116,12 +118,12 @@ export function drawMap(move: boolean) {
           overview,
         }
       : null;
-    map.focus(target);
+    frame(target);
   };
   if (stops?.length) fit(stops, 11);
-  else if (view.name === 'country') map.focus({ points: [], countries: [view.id as string], most: 8 });
-  else if (view.name === 'region') map.focus({ points: [], region: view.id as string, most: 9 });
-  else if (view.name === 'home' && scope === 'local') map.focus({ points: [], countries: [homeland], most: 8 });
+  else if (view.name === 'country') frame({ points: [], countries: [view.id as string], most: 8 });
+  else if (view.name === 'region') frame({ points: [], region: view.id as string, most: 9 });
+  else if (view.name === 'home' && scope === 'local') frame({ points: [], countries: [homeland], most: 8 });
   else if (view.name === 'ideas')
     fit(
       wanted().flatMap(t => t.stops),
