@@ -33,6 +33,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 12 | Lists, diary and Today on the page | done |
 | 13 | Better first page, trips, places and ideas; the map does what is expected when pressed | done |
 | 14 | Sign in with Google | done |
+| 15 | Places that would touch on the map are one dot until there is room | done |
 
 ## Features
 

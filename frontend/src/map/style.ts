@@ -238,7 +238,7 @@ const layers: Layer[] = [
       'text-font': ['Noto Sans Bold'],
       'text-size': 13,
       'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-      'text-radial-offset': 0.8,
+      'text-radial-offset': ['case', ['>', ['get', 'more'], 0], 1, 0.8],
       'text-justify': 'auto',
       'text-max-width': 12,
       'symbol-sort-key': ['-', ['get', 'order']],

@@ -7,8 +7,10 @@ function canvas(size: number) {
   return c.getContext('2d')!;
 }
 
-export function marker(shape: 'city' | 'peak', fill: string, stroke: string) {
-  const x = canvas(44);
+/** `size` 1 is one place; several in one dot are larger. */
+export function marker(shape: 'city' | 'peak', fill: string, stroke: string, size = 1) {
+  const x = canvas(44 * size);
+  x.scale(size, size);
   x.beginPath();
   if (shape === 'peak') {
     x.moveTo(22, 7);
@@ -17,12 +19,12 @@ export function marker(shape: 'city' | 'peak', fill: string, stroke: string) {
     x.closePath();
   } else x.arc(22, 22, 10, 0, 7);
   x.lineJoin = 'round';
-  x.lineWidth = 4;
+  x.lineWidth = 4 / size;
   x.fillStyle = fill;
   x.strokeStyle = stroke;
   x.fill();
   x.stroke();
-  return x.getImageData(0, 0, 44, 44);
+  return x.getImageData(0, 0, 44 * size, 44 * size);
 }
 
 export function house() {

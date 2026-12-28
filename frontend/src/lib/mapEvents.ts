@@ -68,9 +68,10 @@ const own: MapEvents = {
       if (n) return `${countryName(c)}, ${plural(n, 'trip')}`;
       return p ? `${countryName(c)}, ${p.idea ? 'idea' : 'planned'}: ${p.name}` : countryName(c);
     },
-    place: key => {
+    place: (key, more) => {
       const l = tripsAt(key);
       const city = key.split('|')[1];
+      if (more) return `${city} and ${plural(more, 'more place')}`;
       return l.length ? `${city}, ${l.length === 1 ? l[0].name : plural(l.length, 'trip')}` : city;
     },
   },
@@ -88,6 +89,6 @@ export const mapEvents: MapEvents = {
     region: id => now().tipText.region(id),
     home: () => now().tipText.home(),
     country: c => now().tipText.country(c),
-    place: key => now().tipText.place(key),
+    place: (key, more) => now().tipText.place(key, more),
   },
 };
