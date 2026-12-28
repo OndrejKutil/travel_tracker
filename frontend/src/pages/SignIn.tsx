@@ -7,6 +7,7 @@ import { ResendButton } from '../components/ResendButton';
 import { enter } from '../lib/enter';
 import { load } from '../lib/app';
 import { authApi, HttpError, recover, signIn as start } from '../lib/api';
+import { native } from '../lib/native';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
@@ -19,6 +20,8 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
   const [forgot, setForgot] = useState(reset);
   const [sent, setSent] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
+  // The app starts with the two ways in; the fields come when they are asked for.
+  const [mail, setMail] = useState(!native);
 
   async function signIn(e: FormEvent) {
     e.preventDefault();
@@ -98,6 +101,15 @@ export function SignInForm({ onDone, reset = false }: { onDone: () => unknown; r
         </div>
       </form>
     );
+  if (!mail)
+    return (
+      <div className="two-ways">
+        <GoogleButton alone />
+        <button type="button" className="pill" onClick={() => setMail(true)}>
+          Use email and password
+        </button>
+      </div>
+    );
   return (
     <form key="signin" onSubmit={signIn}>
       <GoogleButton />
@@ -139,7 +151,13 @@ export function SignInPage({ reset }: { reset?: boolean }) {
   return (
     <Beside>
       <h1>Your travels</h1>
-      <p className="lead">{state.expired ? 'You were signed out. Sign in again.' : 'Sign in to see your trips.'}</p>
+      <p className="lead">
+        {state.expired
+          ? 'You were signed out. Sign in again.'
+          : native
+            ? 'Your trips and plans, also without a connection.'
+            : 'Sign in to see your trips.'}
+      </p>
       {state.linkExpired && (
         <p className="hint" role="alert">
           That link has expired. Try signing in; if that does not work, use “Forgot your password?”.

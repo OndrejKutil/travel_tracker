@@ -1,5 +1,4 @@
 /* Opening a place or a way in the maps app of one's choice. */
-import { native } from './native';
 import { placed } from './planner/data';
 import { storage } from './storage';
 import { createSignal } from './store';
@@ -95,15 +94,9 @@ export const fixApp = (app: MapsApp | null) => storage.set('travel.maps', app);
 const LAST = 'travel.maps.last';
 export const lastApp = () => storage.get<MapsApp>(LAST);
 
-let installed: MapsApp[] | null = null;
-if (native)
-  void native<MapsApp[]>('mapsApps').then(
-    list => (installed = list),
-    () => {},
-  );
-/** The last one used comes first. The app on the phone knows which ones are there, a browser does not. */
+/** The last one used comes first. One that is not installed opens as a page. */
 export const choices = (): MapsApp[] => {
-  const all = (Object.keys(APPS) as MapsApp[]).filter(a => !installed?.length || installed.includes(a));
+  const all = Object.keys(APPS) as MapsApp[];
   const last = lastApp();
   return last && all.includes(last) ? [last, ...all.filter(a => a !== last)] : all;
 };

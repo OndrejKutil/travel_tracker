@@ -42,7 +42,7 @@ export const knownItems = () => new Set(items.map(x => x.id));
 const copy = () => ({ lists: items.filter(x => x.id > 0) });
 
 export const keyOf = (x: ListItem) => `row:${uidOf(x)}`;
-const all = (trip: number | null, list: ListName) => items.filter(x => x.trip === trip && x.list === list);
+export const all = (trip: number | null, list: ListName) => items.filter(x => x.trip === trip && x.list === list);
 export const open = (trip: number | null, list: ListName) => all(trip, list).filter(x => !x.done || leaving.has(x));
 export const done = (trip: number | null, list: ListName) => all(trip, list).filter(x => x.done && !leaving.has(x));
 export const left = (trip: number | null, list: ListName) => all(trip, list).filter(x => !x.done).length;
@@ -133,6 +133,14 @@ export function change(x: ListItem, part: Partial<ListItem>) {
   clearTimeout(timer);
   timer = setTimeout(flushLists, 700);
   update();
+}
+
+/** Ticked somewhere else than on the page: in a widget of the iPhone app. */
+export function setDone(id: number, done: boolean) {
+  const x = items.find(y => y.id === id);
+  if (!x || x.done === done) return;
+  change(x, { done });
+  flushLists();
 }
 
 /** The one to focus once this one is gone. */

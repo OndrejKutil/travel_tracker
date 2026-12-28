@@ -1,7 +1,7 @@
 import { withGoogle } from '../lib/google';
 
 /** The first way in, above the form with an email. The logo keeps Google's own colours, as Google asks. */
-export const GoogleButton = () => (
+export const GoogleButton = ({ alone }: { alone?: boolean }) => (
   <div className="first-way">
     <button type="button" className="google" onClick={withGoogle}>
       <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -24,6 +24,6 @@ export const GoogleButton = () => (
       </svg>
       Continue with Google
     </button>
-    <p className="or muted">or with your email</p>
+    {!alone && <p className="or muted">or with your email</p>}
   </div>
 );

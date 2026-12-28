@@ -1,6 +1,6 @@
 /* Who you are and how much you have seen, then everything that can be changed about the account. */
 import { go } from '../lib/address';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { greatest, least, rollup } from 'd3-array';
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
@@ -11,6 +11,7 @@ import { downloadTrips } from '../lib/download';
 import { far, km, plural, uniq } from '../lib/format';
 import { connectGoogle, googleOf } from '../lib/google';
 import { APPS, choices, fixApp, fixedApp, type MapsApp } from '../lib/maps';
+import { native } from '../lib/native';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
@@ -18,6 +19,8 @@ import { ahead, countryName, real, stopName, wanted } from '../lib/trips';
 import type { Point, Profile, Stop } from '../lib/types';
 import { NewPasswordForm } from './SignIn';
 import type { Page } from './types';
+
+const PhoneSettings = lazy(() => import('../components/Phone').then(m => ({ default: m.PhoneSettings })));
 
 /** Saves right away; what is on screen follows. */
 async function change(part: Partial<Profile>) {
@@ -105,7 +108,7 @@ function Top() {
   );
 }
 
-interface RowProps {
+export interface RowProps {
   icon: string;
   name: string;
   value?: string;
@@ -113,7 +116,7 @@ interface RowProps {
   /** A form that opens under the row. */
   open?: ReactNode;
 }
-const Row = ({ icon, name, value, children, open }: RowProps) => (
+export const Row = ({ icon, name, value, children, open }: RowProps) => (
   <li>
     <div className="setting">
       <Icon name={icon} />
@@ -287,9 +290,11 @@ function GoogleRow() {
     try {
       await connectGoogle();
     } catch (e) {
-      setBusy(false);
       toast(`Could not connect Google: ${(e as Error).message}`);
     }
+    // Still here only when the app's sign-in sheet was closed.
+    if (native) setBusy(false);
+    else setTimeout(() => setBusy(false), 5000);
   }
   return (
     <Row icon="user" name="Google" value={email || 'Sign in without a password'}>
@@ -359,6 +364,11 @@ function Settings() {
           <MapsRow />
         </ul>
       </section>
+      {native && (
+        <Suspense>
+          <PhoneSettings />
+        </Suspense>
+      )}
       <section>
         <h2>Account</h2>
         <ul>
