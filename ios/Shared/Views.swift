@@ -283,11 +283,13 @@ private struct Timeline: View {
     }
 }
 
+private func gate(_ ride: Snapshot.Ride) -> String { ride.way == "train" ? "Platform" : "Terminal" }
+
 struct RideView: View {
     let m: Moment, ride: Snapshot.Ride, family: WidgetFamily
 
     private var facts: [(String, String)] {
-        [(ride.way == "train" ? "Platform" : "Terminal", ride.terminal), ("Seat", ride.seat), ("Code", ride.code)].filter { !$0.1.isEmpty }
+        [(gate(ride), ride.terminal), ("Seat", ride.seat), ("Code", ride.code)].filter { !$0.1.isEmpty }
     }
     private var details: some View {
         HStack(alignment: .top, spacing: 24) {
@@ -341,7 +343,7 @@ struct RideView: View {
                             Text(ride.at!).fig(34, .bold)
                             Text(m.soon(ride) ?? ride.arrives.map { "arrives \($0)" } ?? "").fig(14)
                         }
-                        if !facts.isEmpty { details }
+                        if !facts.isEmpty { details.fixedSize(horizontal: false, vertical: true) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -526,7 +528,7 @@ struct LockTripView: View {
     private func lines(_ m: Moment) -> [String] {
         guard let trip = m.trip else { return [snapshot == nil ? "Travel" : "No trip planned", "", ""] }
         if let ride = m.ride {
-            return ["\(ride.at!) to \(ride.to)", [ride.terminal, ride.seat.isEmpty ? "" : "seat \(ride.seat)"].filter { !$0.isEmpty }.joined(separator: ", "), m.soon(ride).map { $0 == "on the way" ? "On the way" : "Leaves \($0)" } ?? ride.arrives.map { "Arrives \($0)" } ?? ""]
+            return ["\(ride.at!) to \(ride.to)", [ride.terminal.isEmpty ? "" : "\(gate(ride)) \(ride.terminal)", ride.seat.isEmpty ? "" : "seat \(ride.seat)"].filter { !$0.isEmpty }.joined(separator: ", "), m.soon(ride).map { $0 == "on the way" ? "On the way" : "Leaves \($0)" } ?? ride.arrives.map { "Arrives \($0)" } ?? ""]
         }
         if m.on, let shown = m.shown {
             let ahead = m.lines(shown.day).filter { $0.state != .past }

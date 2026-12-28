@@ -37,8 +37,9 @@ enum Gallery {
                     if which == "before" { card(364, 382) { NextTripView(style: .number, snapshot: s, date: date, family: .systemLarge) } }
                 }
             }
-            .frame(width: 560, height: 1500, alignment: .top)
-            .scaleEffect(min(scale * 0.74, UIScreen.main.bounds.height / 1520), anchor: .top)
+            .padding(.top, 90)   // below the clock
+            .frame(width: 560, height: 1600, alignment: .top)
+            .scaleEffect(min(scale * 0.74, UIScreen.main.bounds.height / 1620), anchor: .top)
             .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height, alignment: .top)
             .background(Color.dim)
             .ignoresSafeArea()
