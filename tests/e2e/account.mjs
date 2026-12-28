@@ -70,6 +70,15 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.mouse.down(); await p.mouse.up();
   await p.waitForSelector('.ask .btn:text-is("Keep these 2 countries")');
   await p.reload();
+  await p.waitForTimeout(1500);
+  const drawn = await p.evaluate(async () => {
+    let n = 0;
+    const { clearRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.clearRect = function (...a) { n++; return clearRect.apply(this, a); };
+    await new Promise(r => setTimeout(r, 1000));
+    return n;
+  });
+  assert.equal(drawn, 0, 'a globe nobody touches is not drawn again');
   await p.click('.ask .btn:text-is("Keep these 2 countries")');
   await p.waitForSelector('h1:text-is("Keep your 2 countries")');
   await shot(p, 'signup-kept');

@@ -1,17 +1,14 @@
 /* What a visitor without an account sees at "/". The pictures come from tests/e2e/_shots.mjs, with a made-up trip. */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
 import { Mark } from '../components/Logo';
-import type { Route } from '../globe/globe';
+import { DEMO, routesOf, wide } from '../lib/demo';
 import { picked, setPicked } from '../lib/picked';
 import { state } from '../lib/state';
 import { countryName } from '../lib/trips';
 import type { Page } from './types';
 
-/* Shown one after another until the first country is pressed. */
-const DEMO = ['CZ', 'PT', 'ES', 'GB', 'IS', 'FR', 'IT', 'GR', 'HR', 'MA'];
-export const wide = (w: number) => w >= 1000;
 const place = {
   radius: (w: number, h: number) =>
     wide(w) ? Math.min(Math.max(h * 0.74, Math.min(w * 0.46, h * 0.8)), w * 0.81 - 460) : Math.min(w * 0.78, h * 0.4),
@@ -27,24 +24,11 @@ function find(text: string) {
     all.find(([, n]) => n.includes(q)))?.[0];
 }
 
-const chain = (list: string[]): Route[] => list.slice(1).map((to, i) => ({ from: list[i], to }));
-
-/** The first few countries by themselves, one a second. All at once for those who asked for less motion. */
-function useDemo(on: boolean) {
-  const [n, setN] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? DEMO.length : 1));
-  useEffect(() => {
-    if (!on || n >= DEMO.length) return;
-    const t = setTimeout(() => setN(n + 1), n === 1 ? 900 : 1100);
-    return () => clearTimeout(t);
-  }, [on, n]);
-  return DEMO.slice(0, n);
-}
-
 /** Lines through the countries in order; the newest draws itself. */
 function useRoutes(list: string[], most = Infinity) {
   const drawn = useRef(new Map<string, number>());
-  const [first] = useState(() => new Set(chain(list).map(r => r.from + r.to)));
-  return chain(list)
+  const [first] = useState(() => new Set(routesOf(list).map(r => r.from + r.to)));
+  return routesOf(list)
     .slice(-most)
     .map(r => {
       const key = r.from + r.to;
@@ -59,8 +43,7 @@ function Hero() {
   const [text, setText] = useState('');
   const [unknown, setUnknown] = useState('');
   const globe = useRef<{ turn: (id: string) => void }>(null);
-  const demo = useDemo(!mine.length);
-  const shown = mine.length ? mine : demo;
+  const shown = mine.length ? mine : DEMO;
   const routes = useRoutes(shown, mine.length ? undefined : 3);
   function pick(id: string) {
     const next = mine.includes(id) ? mine.filter(x => x !== id) : [...mine, id];
@@ -87,7 +70,6 @@ function Hero() {
         label="A globe. Press the countries you have been to, or type them."
         been={shown}
         routes={routes}
-        spin={0.0022}
         rotate={[innerWidth < 1000 ? -8 : 2, -34]}
         press={pick}
         {...place}

@@ -17,11 +17,12 @@ function signedOutScreen(): Screen {
   if (location.hash === '#signup') return { key: 'signup', bare: true, top: <SignUpPage /> };
   if (location.hash === '#claude') return { key: 'claude', ...connectClaudePage() };
   if (location.hash.length < 2 && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
-  if (location.hash === '#reset') return { key: 'reset', top: <SignInPage reset /> };
-  return { key: 'signin', top: <SignInPage /> };
+  if (location.hash === '#reset') return { key: 'reset', bare: true, top: <SignInPage reset /> };
+  return { key: 'signin', bare: true, top: <SignInPage /> };
 }
 
 const TITLES: Record<string, string> = {
+  home: 'Your map',
   trips: 'Trips',
   places: 'Places',
   ideas: 'Ideas',
@@ -65,12 +66,13 @@ export function App() {
     const body = document.body;
     body.classList.toggle('signed-out', signedOut);
     body.classList.toggle('bare', !!page.bare);
+    body.classList.toggle('signing-in', page.key === 'signin' || page.key === 'reset');
     body.classList.toggle('split', !!page.split);
     body.classList.toggle('editing', !!state.draft || !!page.editing);
     body.classList.toggle('planning', !!page.planning);
     body.dataset.plan = page.planning || '';
     const name = title(page.key);
-    document.title = name ? `${name}, Travel` : 'Travel';
+    document.title = name || 'Travel Tracker';
   });
   return (
     <>

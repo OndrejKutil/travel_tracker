@@ -64,7 +64,7 @@ export type Screen = Page & { key: string };
 
 /** Null for a visitor who is not signed in: App.tsx says what they get. */
 export function currentPage(): Screen | null {
-  if (state.recovery) return { key: 'password', top: <NewPasswordPage /> };
+  if (state.recovery) return { key: 'password', bare: true, top: <NewPasswordPage /> };
   if (state.trips) {
     const { name, id, sub } = state.view;
     return { key: `${name}/${id ?? ''}/${sub ?? ''}`, ...VIEWS[name]() };

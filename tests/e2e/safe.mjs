@@ -44,8 +44,8 @@ const soca = await p.evaluate(() => window.travel.trips.find(t => t.name === 'So
 await go(p, `edit/${soca.id}`); await call(p, 'travel_add_stops', { p_trip: soca.id, p_stops: [{ country: 'SI', city: 'Kobarid', lat: 46.25, lon: 13.58 }] });
 await p.fill('#notes', 'Edited meanwhile'); await p.click('form .actions .btn'); await p.waitForSelector('.route >> text=Kobarid'); ok('a place Claude added while the form was open stays');
 
-await go(p, 'nowhere'); await p.waitForSelector('text=Nothing here'); assert.equal(await p.title(), 'Nothing here, Travel');
-await go(p, 'trip/99999'); await p.waitForSelector('text=Nothing here'); await go(p, 'places'); assert.equal(await p.title(), 'Places, Travel'); ok('an address that leads nowhere says so, and pages have titles');
+await go(p, 'nowhere'); await p.waitForSelector('text=Nothing here'); assert.equal(await p.title(), 'Nothing here');
+await go(p, 'trip/99999'); await p.waitForSelector('text=Nothing here'); await go(p, 'places'); assert.equal(await p.title(), 'Places'); ok('an address that leads nowhere says so, and pages have titles');
 
 await p.route(/\/api\/places|photon/, r => r.abort()); await go(p, 'trip/130/day/2027-04-18'); await p.click('text=Add to this day'); await p.fill('#plan-add', 'Secret beach');
 await p.waitForSelector('text=The search did not answer'); await p.keyboard.press('Enter'); await p.waitForSelector('.plan .words >> text=Secret beach'); await p.unroute(/\/api\/places|photon/); ok('without the search a thing can still be added by name');
