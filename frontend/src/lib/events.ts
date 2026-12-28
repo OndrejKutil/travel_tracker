@@ -4,7 +4,6 @@ import { signedIn } from './api';
 import { catchUp, followOtherTabs, leaveFull, load, onlyLeft, render, setFull } from './app';
 import { takeLink } from './links';
 import { map, type View } from './map';
-import { keepPicked } from './picked';
 import { planner } from './planner/screen';
 import { left, nav } from './router';
 import { closeCard } from './spot';
@@ -21,6 +20,7 @@ export function listen() {
     'scroll',
     () => {
       if (nav.here === here()) scrolls[nav.here] = scrollY;
+      document.body.classList.toggle('scrolled', scrollY > 4);
     },
     { passive: true },
   );
@@ -33,7 +33,7 @@ export function listen() {
     }
     renew();
     // A confirmation link opened in this tab: fetch that account's trips.
-    if (takeLink() && signedIn() && !state.recovery) void load().then(keepPicked);
+    if (takeLink() && signedIn() && !state.recovery) void load();
     const from = nav.here;
     if (!document.getElementById('stage')!.hidden) views[from] = map.view();
     const at = (nav.here = here());

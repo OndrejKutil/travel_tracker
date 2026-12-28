@@ -2,8 +2,10 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+if (!process.env.CI) setPriority(constants.priority.PRIORITY_BELOW_NORMAL);   // what the person at this computer does goes first
 const here = fileURLToPath(new URL('.', import.meta.url)), backend = fileURLToPath(new URL('../backend', import.meta.url));
 const win = process.platform === 'win32', own = `${backend}/.venv/${win ? 'Scripts/python.exe' : 'bin/python'}`;
 const python = process.env.PYTHON || (existsSync(own) ? own : win ? 'python' : 'python3');
@@ -27,6 +29,6 @@ async function run(name) {
 }
 mkdirSync(`${here}shots`, { recursive: true });
 const all = readdirSync(`${here}e2e`).filter(f => f.endsWith('.mjs') && !f.startsWith('_')).map(f => f.slice(0, -4));
-const AT_ONCE = process.env.CI ? 1 : 3, names = process.argv.slice(2).length ? process.argv.slice(2) : all, results = [];
+const AT_ONCE = process.env.CI ? 1 : 2, names = process.argv.slice(2).length ? process.argv.slice(2) : all, results = [];
 for (let i = 0; i < names.length; i += AT_ONCE) results.push(...await Promise.all(names.slice(i, i + AT_ONCE).map(run)));
 process.exit(results.every(Boolean) ? 0 : 1);

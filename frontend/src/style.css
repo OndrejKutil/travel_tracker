@@ -31,7 +31,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .bad { color: var(--bad); }
 
 /* ---------- header ---------- */
-#head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px 36px; height: var(--bar); padding: env(safe-area-inset-top) 32px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+#head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px 36px; height: var(--bar); padding: env(safe-area-inset-top) 32px 0; border-bottom: 1px solid var(--line); background: var(--bg); transition: box-shadow .2s, background .2s, border-color .2s; }
+.scrolled #head { box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 #head a { display: inline-flex; align-items: center; min-height: 44px; }
 .home { flex: 1; gap: 10px; font-size: 1.3125rem; font-weight: 700; letter-spacing: -.03em; color: var(--ink); text-decoration: none; }
 #head .home:hover { color: var(--ink); }
