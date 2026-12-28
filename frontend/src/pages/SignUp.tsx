@@ -138,6 +138,10 @@ export function SignUpPage() {
           <button className="btn" disabled={busy}>
             Create account
           </button>
+          <p className="agree muted">
+            By creating an account you accept the <a href="/terms">terms</a>. The <a href="/privacy">privacy page</a>{' '}
+            says what is stored.
+          </p>
         </div>
       </form>
       <p className="other muted">
