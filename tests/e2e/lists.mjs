@@ -47,7 +47,7 @@ const pack = '[data-focus="add-packing"]';
 await p.focus(pack); for (const t of ['Passport', 'Charger']) { await p.keyboard.type(t); await p.keyboard.press('Enter'); }
 await p.click('text="My packing list"'); await p.click('text=Copy 2 things from this trip'); await until('copied', async () => same(await titles(p, null, 'packing'), ['Passport', 'Charger']));
 await p.fill(pack, 'Earplugs'); await p.keyboard.press('Enter'); await until('own list', async () => (await titles(p, null, 'packing')).length === 3);
-await p.reload(); await p.waitForSelector('h2:text-is("My packing list")'); assert.equal((await p.$$('.tasks .plan li')).length, 3);
+await p.reload(); await p.waitForSelector('h2:text-is("My packing list")'); await until('three after a reload', async () => (await p.$$('.tasks .plan li')).length === 3);   // the kept copy is shown first
 await go(p, 'trip/20'); const idea = await p.locator('text=Diary').count(); assert.equal(idea, 0);
 await go(p, 'trip/12/lists'); await p.click('text=Add my packing list'); await p.waitForSelector('#toast >> text=Added 3 things'); assert.deepEqual(await seen(p, 'packing'), ['Passport', 'Charger', 'Earplugs']);
 await p.click('#toast >> text=Undo'); await until('taken out', async () => !(await titles(p, 12, 'packing')).length);
