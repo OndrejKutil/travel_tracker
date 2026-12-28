@@ -2,8 +2,10 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+if (!process.env.CI) setPriority(constants.priority.PRIORITY_BELOW_NORMAL);   // what the person at this computer does goes first
 const here = fileURLToPath(new URL('.', import.meta.url)), backend = fileURLToPath(new URL('../backend', import.meta.url));
 const win = process.platform === 'win32', own = `${backend}/.venv/${win ? 'Scripts/python.exe' : 'bin/python'}`;
 const python = process.env.PYTHON || (existsSync(own) ? own : win ? 'python' : 'python3');
