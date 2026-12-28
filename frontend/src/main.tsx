@@ -15,6 +15,7 @@ import { listen } from './lib/events';
 import { takeLink } from './lib/links';
 import { map, startMap } from './lib/map';
 import { mapEvents } from './lib/mapEvents';
+import { native } from './lib/native';
 import { startDragging } from './lib/planner/screen';
 import { state } from './lib/state';
 import { update } from './lib/store';
@@ -52,6 +53,7 @@ else {
   if (signedIn() && !state.recovery) void resume();
   render();
   void loadCountries().then(() => (state.trips ? renderIfIdle() : update()));
+  if (native) void import('./lib/phone').then(p => p.startPhone());
   // Opens the page without a connection from the next visit on.
   if (import.meta.env.PROD) void navigator.serviceWorker?.register('/sw.js').catch(() => {});
   window.travel = {

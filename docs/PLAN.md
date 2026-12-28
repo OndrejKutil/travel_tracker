@@ -36,7 +36,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 15 | Places that would touch on the map are one dot until there is room | done |
 | 16 | Open a place or a route in Google Maps, Apple Maps or Mapy.com | done |
 | 17 | Without a connection: the page opens, and lists, plans and the diary can be changed | done |
-| 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | in progress |
+| 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | done |
 
 ## Features
 
@@ -54,6 +54,7 @@ Later: photos, backup. Not planned: budget, flight tracking.
 
 ## Decided
 
+- The iPhone app (`ios/`, guide in `docs/iphone.md`) shows the live site, so a change to the page needs no new build. It is installed by SideStore from the releases of this repo. No warning about the weekly renewal: the owner did not want one.
 - Offline is a service worker (`frontend/sw.js`) for the page's files and a queue (`planner/outbox.ts`) for changes. No offline map tiles.
 - Anyone can create an account. Email addresses are not confirmed.
 - Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.

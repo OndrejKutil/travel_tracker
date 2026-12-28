@@ -1,0 +1,108 @@
+name: iPhone app
+
+# Builds the app in ios/. The app shows the live site, so a change to the page alone needs no build.
+# On main the build becomes a release, and the SideStore source is pointed at it.
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', .github/workflows/ios.yml]
+  pull_request:
+    paths: ['ios/**', .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions: { contents: write }   # the release
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      BUILD: ${{ github.run_number }}
+      XCODEGEN: 2.48.0
+      TRY: ${{ github.ref != 'refs/heads/main' }}   # main was tried on its branch
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start a simulator, which takes minutes
+        if: env.TRY == 'true'
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          all = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+          print((next((d for d in all if d["name"] == "iPhone 17 Pro"), None) or next(d for d in all if d["name"].startswith("iPhone")))["udid"])')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+      - name: Make the project
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/x.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP/x"
+          cd ios && "$(find "$RUNNER_TEMP/x" -type f -name xcodegen -perm -u+x | head -1)" generate
+
+      - name: Build for the simulator
+        if: env.TRY == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/Travel.xcodeproj -scheme Travel -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+      - name: Open it, with a connection and without
+        if: env.TRY == 'true'
+        run: |
+          mkdir -p shots; ID=com.ondrejkutil.travel
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Travel.app"
+          opened() { xcrun simctl spawn "$DEVICE" log show --start "$1" --style compact --predicate 'process == "Travel"' > shots/log.txt || true; grep "TRAVEL" shots/log.txt | tail -5; grep -q "TRAVEL opened" shots/log.txt; }
+
+          T="$(date '+%Y-%m-%d %H:%M:%S')"; xcrun simctl launch "$DEVICE" $ID; sleep 40
+          xcrun simctl io "$DEVICE" screenshot shots/online.png
+          opened "$T" || { echo "::error::The app did not open the site."; cp ~/Library/Logs/DiagnosticReports/Travel*.ips shots/ 2>/dev/null; exit 1; }
+
+          for g in before during travel; do
+            xcrun simctl terminate "$DEVICE" $ID || true; xcrun simctl launch "$DEVICE" $ID -gallery $g; sleep 6
+            xcrun simctl io "$DEVICE" screenshot "shots/widgets-$g.png"
+          done
+
+          # The site cannot be reached any more.
+          xcrun simctl terminate "$DEVICE" $ID || true
+          echo "127.0.0.1 travel.ondrejkutil.com" | sudo tee -a /etc/hosts; echo "::1 travel.ondrejkutil.com" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          curl -sS --max-time 5 https://travel.ondrejkutil.com > /dev/null && { echo "::error::Still reachable, so this checks nothing."; exit 1; }
+          T="$(date '+%Y-%m-%d %H:%M:%S')"; xcrun simctl launch "$DEVICE" $ID; sleep 20
+          xcrun simctl io "$DEVICE" screenshot shots/offline.png
+          opened "$T" || { echo "::error::The app does not open without a connection."; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always() && env.TRY == 'true'
+        with: { name: pictures, path: shots }
+
+      - name: Build for the phone
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/Travel.xcodeproj -scheme Travel -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Travel.xcarchive" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | xcbeautify --renderer github-actions
+      # SideStore reads the App Group from the signature, so there has to be one. The widgets first, then the app.
+      - name: Sign and pack
+        run: |
+          APP="$RUNNER_TEMP/Travel.xcarchive/Products/Applications/Travel.app"
+          codesign --force --sign - --timestamp=none --entitlements ios/Widget/Widget.entitlements "$APP/PlugIns/TravelWidget.appex"
+          codesign --force --sign - --timestamp=none --entitlements ios/App/App.entitlements "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d --entitlements - "$APP" "$APP/PlugIns/TravelWidget.appex"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"; cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/Travel-$VERSION.ipa" Payload); ls -l "$RUNNER_TEMP"/*.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: "${{ runner.temp }}/Travel-${{ env.VERSION }}.ipa", if-no-files-found: error }
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          NOTES="$(git log -1 --pretty=%s)"
+          case "$NOTES" in "Merge pull request"*) NOTES="$(git log -1 --pretty=%b | head -1)";; esac
+          gh release create "ios-v$VERSION" "$RUNNER_TEMP/Travel-$VERSION.ipa" --repo "$REPO" --target "$GITHUB_SHA" --title "Travel for iPhone $VERSION" --notes "$NOTES" --latest=false
+          python3 ios/scripts/make-source.py --ipa "$RUNNER_TEMP/Travel-$VERSION.ipa" --version "$VERSION" --build "$BUILD" --notes "$NOTES" \
+            --download-url "https://github.com/$REPO/releases/download/ios-v$VERSION/Travel-$VERSION.ipa" --out "$RUNNER_TEMP/source.json"
+          URL="https://github.com/$REPO/releases/download/ios-source/source.json"
+          gh release view ios-source --repo "$REPO" > /dev/null 2>&1 || gh release create ios-source --repo "$REPO" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "SideStore source" --notes "Add this address as a source in SideStore: $URL"
+          gh release upload ios-source "$RUNNER_TEMP/source.json" --repo "$REPO" --clobber; echo "$URL"

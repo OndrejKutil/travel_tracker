@@ -8,6 +8,7 @@ import { Skip } from './components/Skip';
 import { Toast } from './components/Toast';
 import { load } from './lib/app';
 import { plural } from './lib/format';
+import { native } from './lib/native';
 import { pending } from './lib/planner/outbox';
 import { shared } from './lib/shared';
 import { state } from './lib/state';
@@ -24,7 +25,7 @@ function signedOutScreen(): Screen {
   const at = here();
   if (at === '/signup') return { key: 'signup', bare: true, top: <SignUpPage /> };
   if (at === '/claude') return { key: 'claude', ...connectClaudePage() };
-  if (at === '/' && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
+  if (at === '/' && !native && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
   if (at === '/reset') return { key: 'reset', bare: true, top: <SignInPage reset /> };
   return { key: 'signin', bare: true, top: <SignInPage /> };
 }

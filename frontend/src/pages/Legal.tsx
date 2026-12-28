@@ -136,7 +136,8 @@ export const privacyPage = () =>
           This app sets no cookies and has no analytics. The browser's storage holds what keeps you signed in, a copy of
           your trips, plans, lists, diary and home so that they open quickly and without a connection, changes that are
           not saved yet, the page itself, which maps app you use, and whether you last looked at trips abroad or at
-          home. Signing out removes everything about your trips, so sign out on a computer that others use.
+          home. The iPhone app gives its widgets and reminders a copy of your next trips, which stays on the phone.
+          Signing out removes everything about your trips, so sign out on a computer that others use.
         </p>,
       ],
       [

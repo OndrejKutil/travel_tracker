@@ -11,6 +11,7 @@ export function createSignal() {
     return () => listeners.delete(listener);
   };
   return {
+    subscribe,
     emit() {
       version++;
       flushSync(() => listeners.forEach(l => l()));
@@ -22,6 +23,8 @@ export function createSignal() {
 const page = createSignal();
 export const update = page.emit;
 export const usePage = page.use;
+/** Told after every change, also ones that draw nothing. */
+export const onUpdate = page.subscribe;
 
 const ids = new WeakMap<object, number>();
 let next = 0;
