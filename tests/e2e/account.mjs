@@ -183,7 +183,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.fill('#email', 'nobody@b.c');
   await p.click('text=Send the link');
   await p.waitForSelector('text=If this email has an account, a link is on its way.');
-  assert.deepEqual(sent, [[B, { email: 'nobody@b.c' }]]);
+  assert.deepEqual(sent, [[`${B}/`, { email: 'nobody@b.c' }]]);
   await p.goto(`${B}/#error_description=Email+link+is+invalid+or+has+expired`);
   await p.waitForSelector('text=That link has expired.');
   assert(!p.url().includes('error'), p.url());
