@@ -27,7 +27,7 @@ function Regions() {
       heads={[['Region', 'w28'], ['Places'], ['Last visit', 'w18'], ['Trips', 'num w12']]}
       rows={rows.map(r => ({
         key: r.id,
-        href: r.trips.length ? `#region/${r.id}` : null,
+        href: r.trips.length ? `/region/${r.id}` : null,
         name: r.name,
         cells: [
           r.trips.length
@@ -61,7 +61,7 @@ function Countries() {
     <Table
       heads={[['Country', 'w28'], ['Places'], ['Last visit', 'w18'], ['Trips', 'num w12']]}
       rows={rows.map(([c, r]) => ({
-        href: `#country/${c}`,
+        href: `/country/${c}`,
         name: countryName(c),
         cells: [r.names.join(', ') || 'No places noted', r.last, String(r.n)],
       }))}
@@ -79,7 +79,7 @@ function OfKind({ kind }: { kind: Kind | 'favourites' }) {
       heads={[[high ? 'Peak' : 'Place', 'w28'], ['Trips'], ['Where', 'w28'], [high ? 'Height' : 'Last visit', 'w18']]}
       rows={rows.map(p => ({
         key: `${p.country}|${p.city}`,
-        href: `#trip/${p.trips[0].id}`,
+        href: `/trip/${p.trips[0].id}`,
         name: p.city,
         cells: [
           p.trips.map(t => t.name).join(', '),
@@ -115,7 +115,7 @@ export function placesPage(): Page {
         {tabs.length > 1 && (
           <nav className="chips" aria-label="Kinds of places">
             {tabs.map(([k, text]) => (
-              <a key={k} className="chip" href={`#places/${k}`} aria-current={k === tab ? 'page' : undefined}>
+              <a key={k} className="chip" href={`/places/${k}`} aria-current={k === tab ? 'page' : undefined}>
                 {(k in KINDS || k === 'favourites') && <Icon name={k === 'favourites' ? 'star' : k} />}
                 {text}
               </a>

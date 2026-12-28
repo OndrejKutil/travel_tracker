@@ -10,7 +10,8 @@ export const launch = (more = {}) =>
   });
 
 export const signIn = async (p, email = 'a@b.c', password = 'demo') => {
-  if (!(await p.isVisible('#email'))) await p.evaluate(() => { location.hash = 'signin'; });
+  await p.waitForSelector('#head');
+  if (!(await p.isVisible('#email'))) await p.evaluate(() => { travel.go('/signin'); });
   await p.fill('#email', email);
   await p.fill('#pass', password);
   await p.click('form .btn');

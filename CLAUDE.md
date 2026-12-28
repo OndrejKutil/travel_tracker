@@ -23,6 +23,8 @@ cd frontend && npm ci && npm run build                       # type-checks too
 cd tests && node run.mjs [name]                              # the page, in Chrome (CHROME_PATH if it is not found)
 ```
 
+Every address of a page is in `frontend/src/lib/address.ts`, `render.yaml` and `backend/app/main.py`; a server test compares them.
+
 `node run.mjs _shots` makes the landing page's pictures, the share picture and the app icons; `frontend/scripts/globe.mjs` makes the globe's countries from the map's.
 
 `node tests/supabase.mjs 8711` starts the stand-in for Supabase; sign in with `a@b.c` / `demo`.

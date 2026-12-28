@@ -77,7 +77,7 @@ export function ideasPage(): Page {
     top: (
       <div className="row">
         <h1>Ideas</h1>
-        <a className="btn" href="#new-idea">
+        <a className="btn" href="/new-idea">
           Add an idea
         </a>
       </div>

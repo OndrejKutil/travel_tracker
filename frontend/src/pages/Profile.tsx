@@ -1,4 +1,5 @@
 /* Who you are and how much you have seen, then everything that can be changed about the account. */
+import { go } from '../lib/address';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { greatest, least, rollup } from 'd3-array';
 import { Globe } from '../components/Globe';
@@ -81,7 +82,7 @@ function Top() {
         want={want}
         rotate={[-6, -36]}
         press={c => {
-          if (been.includes(c) || want.includes(c)) location.hash = `country/${c}`;
+          if (been.includes(c) || want.includes(c)) go(`/country/${c}`);
         }}
       />
       {list.length ? (
@@ -94,7 +95,7 @@ function Top() {
           ))}
         </dl>
       ) : (
-        <a className="link" href="#new">
+        <a className="link" href="/new">
           Add your first trip
         </a>
       )}
@@ -125,8 +126,8 @@ const Row = ({ icon, name, value, children, open }: RowProps) => (
 function HomeRow() {
   const { home } = state;
   const move = () => {
-    addEventListener('hashchange', findHome, { once: true });
-    location.hash = '';
+    addEventListener('address', findHome, { once: true });
+    go('/');
   };
   return (
     <Row icon="home" name="Home" value={home ? `${home.name}, ${countryName(home.country)}` : 'Not marked yet'}>
@@ -307,7 +308,7 @@ function Settings() {
           <NameRow />
           <PasswordRow />
           <Row icon="chat" name="Claude" value="Ask about your trips and let it fill in plans">
-            <a className="link" href="#claude">
+            <a className="link" href="/claude">
               Connect<span className="sr-only"> Claude</span>
             </a>
           </Row>

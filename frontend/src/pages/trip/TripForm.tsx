@@ -83,7 +83,7 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
       <h1>{heading(draft, id)}</h1>
       {isNew && !draft.quick && (
         <p>
-          <a className="link" href={idea ? '#new' : '#new-idea'}>
+          <a className="link" href={idea ? '/new' : '/new-idea'}>
             {idea ? 'Add a trip instead' : 'Just an idea? Add it as an idea'}
           </a>
         </p>
@@ -171,7 +171,7 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
           </button>
           <a
             className={sure ? 'link danger' : 'link'}
-            href={isNew ? (idea ? '#ideas' : '#') : `#trip/${id}`}
+            href={isNew ? (idea ? '/ideas' : '/') : `/trip/${id}`}
             onClick={cancel}
           >
             {sure ? 'Discard changes' : 'Cancel'}

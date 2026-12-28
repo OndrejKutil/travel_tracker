@@ -1,4 +1,5 @@
 /* Every day side by side (stacked on a phone). */
+import { go } from '../../lib/address';
 import { Icon } from '../../components/Icon';
 import { brief, nice } from '../../lib/format';
 import { beds, daysOf, entries, nags, nights, riding, type Entry } from '../../lib/planner/data';
@@ -32,7 +33,7 @@ function Bed({ trip: t, day }: { trip: Trip; day: string }) {
 
 function Column({ trip: t, day }: { trip: Trip; day: string }) {
   function press(e: Entry) {
-    if (e.type === 'transport') location.hash = href(t, 'transport', e.x.id);
+    if (e.type === 'transport') go(href(t, 'transport', e.x.id));
     else {
       ui.open = e.key;
       jump(href(t, 'day', day));

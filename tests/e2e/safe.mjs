@@ -11,7 +11,7 @@ const page = async c => {
   p.on('console', m => m.type() === 'error' && !outside(m) && !/\b400\b|ERR_FAILED|chunk refused/.test(m.text()) && bad.push(m.text()));
   return p;
 };
-const go = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(250); };
+const go = async (p, h) => { await p.evaluate(x => { travel.go('/'+x); }, h); await p.waitForTimeout(250); };
 const call = async (p, f, data = {}) => (await p.request.post(`${API}/rest/v1/rpc/${f}`, { data, headers: { Authorization: 'Bearer test' } })).json();
 const plan = async p => (await call(p, 'travel_plans')).find(x => x.trip === 130);
 
@@ -23,7 +23,7 @@ const plan = async p => (await call(p, 'travel_plans')).find(x => x.trip === 130
 }
 
 const c = await context(), p = await page(c);
-await p.goto(`${B}#signin`); await signIn(p); await p.waitForFunction(() => window.travel.map?.getZoom());
+await p.goto(`${B}/signin`); await signIn(p); await p.waitForFunction(() => window.travel.map?.getZoom());
 
 await go(p, 'trip/130/day/2027-04-18'); await p.click('.plan .head >> nth=1');
 const before = (await plan(p)).items.length;
@@ -44,6 +44,9 @@ const soca = await p.evaluate(() => window.travel.trips.find(t => t.name === 'So
 await go(p, `edit/${soca.id}`); await call(p, 'travel_add_stops', { p_trip: soca.id, p_stops: [{ country: 'SI', city: 'Kobarid', lat: 46.25, lon: 13.58 }] });
 await p.fill('#notes', 'Edited meanwhile'); await p.click('form .actions .btn'); await p.waitForSelector('.route >> text=Kobarid'); ok('a place Claude added while the form was open stays');
 
+await go(p, 'trip/130/day/2027-04-19'); await p.reload(); await p.waitForSelector('h1:has-text("Naples")'); assert.equal(new URL(p.url()).pathname, '/trip/130/day/2027-04-19');
+await p.click('#head nav a:text-is("Places")'); await p.waitForSelector('h1:text-is("Places")'); assert.equal(new URL(p.url()).pathname, '/places'); await p.goBack(); await p.waitForSelector('h1:has-text("Naples")');
+await p.goto(`${B}/#trip/130/bookings`); await p.waitForSelector('text=Add transport'); assert.equal(new URL(p.url()).pathname, '/trip/130/bookings'); ok('every page has its own address: reload, back, and links from before');
 await go(p, 'nowhere'); await p.waitForSelector('text=Nothing here'); assert.equal(await p.title(), 'Nothing here');
 await go(p, 'trip/99999'); await p.waitForSelector('text=Nothing here'); await go(p, 'places'); assert.equal(await p.title(), 'Places'); ok('an address that leads nowhere says so, and pages have titles');
 
@@ -52,24 +55,24 @@ await p.waitForSelector('text=The search did not answer'); await p.keyboard.pres
 
 await go(p, 'trips'); await p.click('.has-menu button'); await p.waitForSelector('.menu:popover-open'); await p.click('.has-menu button'); await p.waitForTimeout(200); assert.equal(await p.locator('.menu:popover-open').count(), 0); ok('the button closes its menu');
 
-await go(p, 'trip/130'); const q = await page(c); await q.goto(`${B}#profile`); await q.click('text=Sign out'); await q.waitForSelector('#head .in');
+await go(p, 'trip/130'); const q = await page(c); await q.goto(`${B}/profile`); await q.click('text=Sign out'); await q.waitForSelector('#head .in');
 await p.waitForSelector('#head .in'); assert.equal(await p.evaluate(() => localStorage.getItem('travel.copy')), null); assert(!(await p.content()).includes('Soča')); ok('signing out signs out every tab and leaves nothing behind');
 await go(p, 'signin'); await signIn(p); await q.waitForSelector('#head nav a[aria-current]'); ok('and signing in brings the other tab along');
 
-await p.evaluate(() => { location.hash = 'trips'; localStorage.setItem('travel.session', '"gone"'); }); await p.waitForTimeout(200); await p.reload(); await p.waitForSelector('text=You were signed out'); assert.equal(new URL(p.url()).hash, '#trips');
+await p.evaluate(() => { travel.go('/trips'); localStorage.setItem('travel.session', '"gone"'); }); await p.waitForTimeout(200); await p.reload(); await p.waitForSelector('text=You were signed out'); assert.equal(new URL(p.url()).pathname, '/trips');
 await signIn(p); await p.waitForSelector('h1:text-is("Trips")'); ok('a session that ran out asks to sign in and comes back to the same page');
 await c.close();
 
 { // the browser keeps nothing
   const o = await context(); await o.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
-  const s = await page(o); await s.goto(`${B}#signin`); await signIn(s); await go(s, 'trips'); await s.waitForSelector('table, .table, h1:text-is("Trips")'); await o.close(); ok('works when the browser refuses to store anything');
+  const s = await page(o); await s.goto(`${B}/signin`); await signIn(s); await go(s, 'trips'); await s.waitForSelector('table, .table, h1:text-is("Trips")'); await o.close(); ok('works when the browser refuses to store anything');
 }
 { // the map part does not arrive
-  const o = await context(), s = await page(o); await s.route(/assets\/map-.*\.js/, r => r.abort()); await s.goto(`${B}#signin`); await signIn(s);
+  const o = await context(), s = await page(o); await s.route(/assets\/map-.*\.js/, r => r.abort()); await s.goto(`${B}/signin`); await signIn(s);
   await s.waitForSelector('text=The map did not load.'); await go(s, 'trips'); await s.waitForSelector('h1:text-is("Trips")'); await o.close(); ok('without the map the rest works and says so');
 }
 { // a narrow phone
-  const o = await context({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }), s = await page(o); await s.goto(`${B}#signin`); await signIn(s); await go(s, 'new');
+  const o = await context({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }), s = await page(o); await s.goto(`${B}/signin`); await signIn(s); await go(s, 'new');
   await s.click('form > fieldset > .when .pick'); await s.waitForSelector('.cal:popover-open'); assert(await s.evaluate(() => { const c = document.querySelector('.cal:popover-open'); return c.scrollWidth <= c.clientWidth; }), 'the calendar fits');
   await s.click('.cal:popover-open [aria-label="Later"]'); assert.equal(await s.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Later'); await o.close(); ok('the calendar fits 320px and keeps the focus');
 }

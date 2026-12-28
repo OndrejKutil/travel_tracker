@@ -19,9 +19,29 @@ services:
       - key: VITE_API_URL        # the server below
         value: https://api.travel.ondrejkutil.com
     routes:
-      - type: rewrite   # the only address of its own; a missing file must stay missing, or browsers keep the page in its place
-        source: /oauth/consent
-        destination: /index.html
+      # Every page's address gets the same file (frontend/src/lib/address.ts). A missing file must stay missing,
+      # or browsers keep the page in its place, so there is no rule for everything.
+      - { type: rewrite, source: /oauth/consent, destination: /index.html }
+      - { type: rewrite, source: /trips, destination: /index.html }
+      - { type: rewrite, source: /places, destination: /index.html }
+      - { type: rewrite, source: /ideas, destination: /index.html }
+      - { type: rewrite, source: /profile, destination: /index.html }
+      - { type: rewrite, source: /claude, destination: /index.html }
+      - { type: rewrite, source: /new, destination: /index.html }
+      - { type: rewrite, source: /new-idea, destination: /index.html }
+      - { type: rewrite, source: /new-day, destination: /index.html }
+      - { type: rewrite, source: /signin, destination: /index.html }
+      - { type: rewrite, source: /signup, destination: /index.html }
+      - { type: rewrite, source: /reset, destination: /index.html }
+      - { type: rewrite, source: /privacy, destination: /index.html }
+      - { type: rewrite, source: /terms, destination: /index.html }
+      - { type: rewrite, source: /places/*, destination: /index.html }
+      - { type: rewrite, source: /trip/*, destination: /index.html }
+      - { type: rewrite, source: /plan/*, destination: /index.html }
+      - { type: rewrite, source: /edit/*, destination: /index.html }
+      - { type: rewrite, source: /country/*, destination: /index.html }
+      - { type: rewrite, source: /region/*, destination: /index.html }
+      - { type: rewrite, source: /shared/*, destination: /index.html }
     headers:
       - path: /*
         name: Content-Security-Policy

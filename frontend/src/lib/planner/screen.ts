@@ -1,4 +1,5 @@
 /* Which planner screen is shown, what is open on it, and how it talks to the map. */
+import { go, here } from '../address';
 import { pairs } from 'd3-array';
 import { render } from '../app';
 import { dragBetween } from '../dnd';
@@ -33,9 +34,9 @@ let jumping = false;
 /** Go somewhere with a row or the add field already open. */
 export const jump = (to: string) => {
   jumping = true;
-  location.hash = to;
+  go(to);
 };
-export const href = (t: Trip, ...rest: (string | number)[]) => `#trip/${[t.id, ...rest].join('/')}`;
+export const href = (t: Trip, ...rest: (string | number)[]) => `/trip/${[t.id, ...rest].join('/')}`;
 const wide = () => matchMedia('(min-width: 1000px)').matches;
 
 export function where(t: Trip): Where {
@@ -69,9 +70,9 @@ export function refresh(move = false) {
   focusAsked();
 }
 /* Another day of the same screen, without a step in the history. */
-export function quiet(hash: string) {
-  history.replaceState(null, '', hash);
-  nav.here = location.hash;
+export function quiet(to: string) {
+  history.replaceState(null, '', to);
+  nav.here = here();
   render();
   focusAsked();
 }
@@ -224,7 +225,7 @@ export const planner = {
       return;
     }
     if (type === 'stay' && shown.sub !== 'bookings') {
-      location.hash = href(shown.t, 'stay', id);
+      go(href(shown.t, 'stay', id));
       return;
     }
     const li = document.getElementById(`row-${key}`);

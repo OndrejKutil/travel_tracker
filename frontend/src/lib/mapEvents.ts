@@ -1,4 +1,5 @@
 /* What pressing and pointing at things on the map does. */
+import { go } from './address';
 import { gently } from './dom';
 import { openCard } from './spot';
 import { plural } from './format';
@@ -10,8 +11,8 @@ import type { MapEvents } from '../map/map';
 export const mapEvents: MapEvents = {
   onCountry: c => {
     if (!c || !state.trips || state.draft || planner.dirty()) return false;
-    if (visits(c).length) location.hash = `country/${c}`;
-    else if (plansFor(c).length) location.hash = `trip/${plansFor(c)[0].id}`;
+    if (visits(c).length) go(`/country/${c}`);
+    else if (plansFor(c).length) go(`/trip/${plansFor(c)[0].id}`);
     else return false;
     return true;
   },
@@ -28,12 +29,12 @@ export const mapEvents: MapEvents = {
       li?.scrollIntoView({ block: 'center', behavior: gently() });
       return true;
     }
-    if (list.length) location.hash = list.length === 1 ? `trip/${list[0].id}` : `country/${key.slice(0, 2)}`;
+    if (list.length) go(list.length === 1 ? `/trip/${list[0].id}` : `/country/${key.slice(0, 2)}`);
     return list.length > 0;
   },
   onRegion: id => {
     if (!id || state.draft || !regionVisits(id).length) return false;
-    location.hash = `region/${id}`;
+    go(`/region/${id}`);
     return true;
   },
   onPlan: key => planner.hit(key),

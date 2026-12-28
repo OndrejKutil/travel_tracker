@@ -5,9 +5,9 @@ const B=process.env.BASE;
  const c=await b.newContext({viewport:{width:1280,height:900}}),p=await c.newPage(),bad=[];let calls=[],down=false;p.setDefaultTimeout(process.env.CI ? 40000 : 8000);
  p.on('pageerror',e=>bad.push(e.stack));p.on('console',m=>{if(m.type()==='error'&&!down&&!outside(m))bad.push(m.text())});
  await p.route(/localhost:\d+\/rest/,r=>{if(down)return r.abort();calls.push([r.request().url().split('/').pop(),r.request().postDataJSON()]);return r.continue()});
- const ok=m=>console.log('ok ',m),h=x=>p.evaluate(x=>{location.hash=x},x),h1=()=>p.textContent('h1'),last=f=>calls.filter(x=>x[0]===f).at(-1)?.[1],day=k=>p.click(`.cal:popover-open [data-key="${k}"]`);
+ const ok=m=>console.log('ok ',m),h=x=>p.evaluate(x=>{travel.go('/'+x)},x),h1=()=>p.textContent('h1'),last=f=>calls.filter(x=>x[0]===f).at(-1)?.[1],day=k=>p.click(`.cal:popover-open [data-key="${k}"]`);
  const add=async(q,sel)=>{await p.fill('#place',q);const o=p.locator('#place-results [role=option]',{hasText:sel}).first();await o.waitFor();await p.waitForTimeout(100);await o.click()};
- await p.goto(B+'#signin');assert.equal(await h1(),'Your travels');await p.fill('#email','a@b.c');await p.fill('#pass','nope');await p.click('form .btn');await p.waitForSelector('text=Wrong email or password.');bad.splice(bad.findIndex(m=>/400/.test(m)),1); // the browser logs the refused password
+ await p.goto(B+'/signin');assert.equal(await h1(),'Your travels');await p.fill('#email','a@b.c');await p.fill('#pass','nope');await p.click('form .btn');await p.waitForSelector('text=Wrong email or password.');bad.splice(bad.findIndex(m=>/400/.test(m)),1); // the browser logs the refused password
  await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('h1:has-text("16 countries")');ok('sign in, heading counts only cities as cities');
  await p.click('main .pill');await p.click('.menu:popover-open >> text="2025"');assert.match(await h1(),/in 2025$/);await p.click('main .pill');await p.click('.menu:popover-open >> text="All years"');ok('year filter');
  // new trip

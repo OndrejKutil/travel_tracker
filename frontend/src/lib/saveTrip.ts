@@ -1,4 +1,5 @@
 /* Saving and deleting the trip in the form. */
+import { go, swap } from './address';
 import { load } from './app';
 import { rpc, SignedOut } from './api';
 import { addDays, plural } from './format';
@@ -59,7 +60,7 @@ export async function saveTrip(draft: Draft, id: number | null, placeholder: str
         );
       await move();
     }
-    location.replace(`#trip/${savedId}`);
+    swap(`/trip/${savedId}`);
     return null;
   } catch (x) {
     return x instanceof SignedOut
@@ -78,12 +79,12 @@ export async function deleteTrip(draft: Draft, id: number): Promise<string | nul
   }
   state.draft = null;
   await load(false);
-  location.replace(draft.idea ? '#ideas' : '#trips');
+  swap(draft.idea ? '/ideas' : '/trips');
   toast(`Deleted ${title}`, async () => {
     try {
       await mark(false);
       await load(false);
-      location.hash = `trip/${id}`;
+      go(`/trip/${id}`);
     } catch (x) {
       toast(`Could not undo: ${(x as Error).message}`);
     }

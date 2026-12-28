@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { launch, signIn, outside } from './_browser.mjs';
 
-const B = process.env.BASE.replace(/\/?$/, '/'), API = process.env.API;
+const B = process.env.BASE, API = process.env.API;
 const b = await launch(), bad = [];
 const call = async (p, name, data = {}) =>
   (await p.request.post(`${API}/rest/v1/rpc/${name}`, { data, headers: { Authorization: 'Bearer test' } })).json();
@@ -15,8 +15,8 @@ const add = p2 => call(p, 'travel_add_trip', { p: { idea: true, stops: [], ...p2
 await add({ name: 'Azores', length_days: 8, months: [5, 6, 9], cost: 21000, currency: 'CZK', verdict: 'yes', notes: 'Hot springs and whales. '.repeat(20), stops: [{ country: 'PT', city: 'Ponta Delgada', lat: 37.74, lon: -25.67 }] });
 await add({ name: 'Lapland', length_days: 4, months: [12, 1, 2], cost: 15000, currency: 'CZK', verdict: 'later' });
 await add({ name: 'Las Vegas', length_days: 5, months: [3], cost: 40000, currency: 'CZK', verdict: 'no' });
-await p.goto(`${B}#signin`); await signIn(p);
-const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(400); };
+await p.goto(`${B}/signin`); await signIn(p);
+const go = async h => { await p.evaluate(h => { travel.go('/'+h); }, h); await p.waitForTimeout(400); };
 await go('ideas');
 assert.deepEqual((await names(p))[0], 'Azores'); assert.equal((await names(p)).at(-1), 'Las Vegas'); assert.equal((await names(p)).length, 5);
 assert(await p.isVisible('text=May to June, September')); assert(await p.isVisible('text=December to February')); assert(await p.isVisible('text=8 days, 21,000 CZK'));

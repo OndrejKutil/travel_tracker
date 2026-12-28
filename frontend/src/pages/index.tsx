@@ -39,7 +39,7 @@ const missing = (): Page => ({
     <>
       <h1>Nothing here</h1>
       <p className="lead">This address leads nowhere. What was here may have been deleted.</p>
-      <a className="link" href="#trips">
+      <a className="link" href="/trips">
         All trips
       </a>
     </>

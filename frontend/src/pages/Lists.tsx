@@ -58,7 +58,7 @@ export function countryPage(): Page {
       .filter(s => s.country === code && s.city)
       .map(s => s.city),
   );
-  return placePage(['#places', 'All countries'], countryName(code), names.join(', '), list);
+  return placePage(['/places', 'All countries'], countryName(code), names.join(', '), list);
 }
 
 export function regionPage(): Page {
@@ -71,5 +71,5 @@ export function regionPage(): Page {
       .filter(s => s.city && isLocal(s) && map.region(s) === id)
       .map(s => s.city),
   );
-  return placePage(['#places/regions', 'All regions'], regionName(id), names.join(', '), list);
+  return placePage(['/places/regions', 'All regions'], regionName(id), names.join(', '), list);
 }

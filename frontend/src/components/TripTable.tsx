@@ -8,7 +8,7 @@ export function TripTable({ trips }: { trips: Trip[] }) {
     <Table
       heads={[['Trip', 'w28'], ['Places'], ['When', 'w28'], ['Days', 'num w12']]}
       rows={trips.map(t => ({
-        href: `#trip/${t.id}`,
+        href: `/trip/${t.id}`,
         name: t.name,
         cells: [
           listing(t),

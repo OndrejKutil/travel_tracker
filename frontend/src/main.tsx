@@ -1,3 +1,4 @@
+import { go, renew } from './lib/address';
 import './style.css';
 import './landing.css';
 import { flushSync } from 'react-dom';
@@ -35,6 +36,7 @@ if (location.pathname.replace(/\/$/, '') === '/oauth/consent')
   );
 else {
   takeLink();
+  renew();
   flushSync(() =>
     createRoot(root).render(
       <Trouble>
@@ -52,6 +54,7 @@ else {
     get map() {
       return map.raw;
     },
+    go,
     get draft() {
       return state.draft;
     },
