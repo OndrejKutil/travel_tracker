@@ -4,6 +4,7 @@ import UIKit
 
 /// Face ID over the page, off until it is turned on in the profile. It asks when the app starts and after five
 /// minutes away, and covers the page in the app switcher.
+@MainActor
 final class Lock {
     static var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: "lock") }

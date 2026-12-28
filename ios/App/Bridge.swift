@@ -46,6 +46,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, ASWebAuthenticati
         return nil
     }
 
+    @MainActor
     private func info() async -> [String: Any] {
         let notes: String
         switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {

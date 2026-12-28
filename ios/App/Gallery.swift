@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 
 /// All widgets on one screen, for the pictures the build takes. Not in the app that is installed.
+@MainActor
 enum Gallery {
     static func controller(_ which: String) -> UIViewController {
         UIHostingController(rootView: Page(which: which))

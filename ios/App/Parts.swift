@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The few parts of the app that are not the website, in its look.
+@MainActor
 enum Look {
     static func font(_ size: CGFloat, _ weight: FigWeight) -> UIFont {
         _ = Font.fig(size, weight)
