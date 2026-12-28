@@ -30,7 +30,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
         #if DEBUG
-        // The pictures in the build's checks: -gallery before|during|travel
+        // The pictures in the build's checks: -gallery before|during|travel, and -clear after it for a clear home screen
         if let which = UserDefaults.standard.string(forKey: "gallery") {
             window.rootViewController = Gallery.controller(which)
             window.makeKeyAndVisible()

@@ -11,13 +11,13 @@ enum Gallery {
 
     private struct Page: View {
         let which: String
-        private var date: Date { which == "during" ? Sample.during : which == "travel" ? Sample.travel : Sample.before }
+        private var date: Date { which.hasPrefix("during") ? Sample.during : which.hasPrefix("travel") ? Sample.travel : Sample.before }
 
         var body: some View {
             let s = Sample.snapshot
             let scale = UIScreen.main.bounds.width / 420
             VStack(spacing: 12) {
-                if which == "before" {
+                if which.hasPrefix("before") {
                     pair { NextTripView(style: .number, snapshot: s, date: date, family: $0) }
                     pair { NextTripView(style: .map, snapshot: s, date: date, family: $0) }
                     pair { NextTripView(style: .ticket, snapshot: s, date: date, family: $0) }
@@ -28,13 +28,13 @@ enum Gallery {
                     pair { NextTripView(style: .number, snapshot: s, date: date, family: $0) }
                 }
                 HStack(spacing: 12) {
-                    if which != "before" || s.trips.isEmpty { card(364, 382) { NextTripView(style: .number, snapshot: s, date: date, family: .systemLarge) } }
+                    if !which.hasPrefix("before") { card(364, 382) { NextTripView(style: .number, snapshot: s, date: date, family: .systemLarge) } }
                     VStack(spacing: 12) {
                         LockTripView(snapshot: s, date: date).frame(width: 172, height: 72)
                         LockDaysView(snapshot: s, date: date).frame(width: 72, height: 72)
                     }
                     .foregroundStyle(.white)
-                    if which == "before" { card(364, 382) { NextTripView(style: .number, snapshot: s, date: date, family: .systemLarge) } }
+                    if which.hasPrefix("before") { card(364, 382) { NextTripView(style: .number, snapshot: s, date: date, family: .systemLarge) } }
                 }
             }
             .padding(.top, 90)   // below the clock
@@ -51,7 +51,18 @@ enum Gallery {
             }
         }
         private func card<V: View>(_ w: CGFloat, _ h: CGFloat, @ViewBuilder _ view: () -> V) -> some View {
-            view().frame(width: w, height: h).background(Color.raise).clipShape(RoundedRectangle(cornerRadius: 24))
+            Group {
+                if which.hasSuffix("-clear") {
+                    // What iOS does on a clear home screen: everything white, as strong as it was opaque.
+                    let shape = view().environment(\.widgetRenderingMode, .accented).frame(width: w, height: h)
+                    LinearGradient(colors: [Color(white: 0.2), Color(white: 0.55)], startPoint: .leading, endPoint: .trailing)
+                        .overlay { Color.white.mask { shape } }
+                } else {
+                    view().frame(width: w, height: h).background(Color.raise)
+                }
+            }
+            .frame(width: w, height: h)
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         }
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// The countries, drawn like the map of the website. world.json comes from ios/scripts/world.mjs.
 enum World {
@@ -30,6 +31,7 @@ struct WorldMap: View {
         var lat: Double
     }
 
+    @Environment(\.widgetRenderingMode) private var mode
     let look: Look
     let color: (String) -> Color
     /// A dotted way between two places (longitude, latitude), or only the place it goes to.
@@ -38,6 +40,9 @@ struct WorldMap: View {
 
     var body: some View {
         Canvas { context, size in
+            // Cut out of the map where dark lines would turn white.
+            var line = context
+            if mode == .accented { line.blendMode = .clear }
             func place(_ p: CGPoint) -> CGPoint {
                 CGPoint(x: size.width / 2 + (p.x - look.lon) * look.scale,
                         y: size.height / 2 - (p.y - World.mercator(look.lat)) * look.scale)
@@ -54,7 +59,7 @@ struct WorldMap: View {
                 }
                 if path.isEmpty { continue }
                 context.fill(path, with: .color(color(id)))
-                context.stroke(path, with: .color(.raise), style: StrokeStyle(lineWidth: 0.6, lineJoin: .round))
+                line.stroke(path, with: .color(.raise), style: StrokeStyle(lineWidth: 0.6, lineJoin: .round))
             }
             guard let to, to.count == 2 else { return }
             let b = place(CGPoint(x: to[0], y: World.mercator(to[1])))
@@ -64,11 +69,11 @@ struct WorldMap: View {
                 way.move(to: a)
                 way.addQuadCurve(to: b, control: CGPoint(x: (a.x + b.x) / 2 + (a.y - b.y) * -0.18, y: (a.y + b.y) / 2 + (a.x - b.x) * 0.18))
                 context.stroke(way, with: .color(.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
-                context.fill(Path(ellipseIn: CGRect(x: a.x - 4, y: a.y - 4, width: 8, height: 8)), with: .color(.muted))
+                context.fill(Path(ellipseIn: CGRect(x: a.x - 4, y: a.y - 4, width: 8, height: 8)), with: .color(mode == .accented ? .white : .muted))
             }
             let dot = Path(ellipseIn: CGRect(x: b.x - 6, y: b.y - 6, width: 12, height: 12))
             context.fill(dot, with: .color(.wish))
-            context.stroke(dot, with: .color(.onSky), lineWidth: 2)
+            line.stroke(dot, with: .color(.onSky), lineWidth: 2)
         }
         .accessibilityHidden(true)
     }

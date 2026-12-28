@@ -8,7 +8,7 @@ struct Mini: View {
     var color = Color.ink
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 14)).frame(width: 18).foregroundStyle(color == .bad ? Color.bad : Color.muted)
+            Image(systemName: icon).font(.system(size: 14)).frame(width: 18).foregroundStyle((color == .bad ? Color.bad : Color.muted).paint())
             Text(text).fig(14, .medium, color).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
@@ -93,12 +93,12 @@ struct NumberView: View {
             VStack(spacing: 16) {
                 HStack(spacing: 20) {
                     count.frame(width: 126)
-                    Rectangle().fill(Color.line).frame(width: 1)
+                    Rectangle().fill(Color.line.paint()).frame(width: 1)
                     facts.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: family == .systemLarge ? 138 : .infinity)
                 if family == .systemLarge {
-                    Rectangle().fill(Color.line).frame(height: 1)
+                    Rectangle().fill(Color.line.paint()).frame(height: 1)
                     BeforeList(trip: trip, most: 5, dates: true)
                 }
             }
@@ -112,6 +112,12 @@ func noBed(_ trip: Snapshot.Trip) -> String? {
 }
 
 struct TripMapView: View {
+    private var fade: LinearGradient {
+        let faint = Color.black.opacity(mode == .accented ? 0.25 : 1)
+        return small ? LinearGradient(stops: [.init(color: faint, location: 0.2), .init(color: .black, location: 0.4), .init(color: .black, location: 0.62), .init(color: faint, location: 0.8)], startPoint: .top, endPoint: .bottom)
+            : LinearGradient(stops: [.init(color: faint, location: 0.4), .init(color: .black, location: 0.62)], startPoint: .leading, endPoint: .trailing)
+    }
+
     @Environment(\.widgetRenderingMode) private var mode
     let m: Moment, trip: Snapshot.Trip, small: Bool
 
@@ -122,6 +128,7 @@ struct TripMapView: View {
                     WorldMap(look: look, color: { tone(trip.lands.contains($0) ? .want : .dim, mode, trip.lands.contains($0)) }, from: trip.from, to: trip.to)
                 }
             }
+            .mask(fade)
             VStack(alignment: .leading, spacing: 4) {
                 Text(small ? trip.place : trip.name).fig(16, .bold).lineLimit(2)
                 if !small { Text(trip.when).fig(13) }
@@ -135,8 +142,9 @@ struct TripMapView: View {
                     }
                 } else if small { Text(trip.when).fig(15, .semibold) }
             }
-            .shadow(color: .raise, radius: 3)
-            .shadow(color: .raise, radius: 3)
+            // Dark, to read the text on the map. On a clear home screen it would glow; the map is fainter there instead.
+            .shadow(color: mode == .accented ? .clear : .raise, radius: 3)
+            .shadow(color: mode == .accented ? .clear : .raise, radius: 3)
             .frame(maxWidth: small ? .infinity : 150, maxHeight: .infinity, alignment: .leading)
             .padding(16)
         }
@@ -145,7 +153,7 @@ struct TripMapView: View {
 
 /// With a tinted home screen only how strong a colour is remains.
 func tone(_ color: Color, _ mode: WidgetRenderingMode, _ strong: Bool) -> Color {
-    mode == .accented ? .white.opacity(strong ? 0.9 : 0.25) : color
+    mode == .accented ? .white.opacity(strong ? 0.6 : 0.18) : color
 }
 
 struct FirstTicketView: View {
@@ -180,7 +188,7 @@ struct FirstTicketView: View {
                         Text(trip.place).fig(28, .bold).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Spacer(minLength: 0)
-                    Rectangle().fill(Color.line).frame(height: 1).padding(.bottom, 10)
+                    Rectangle().fill(Color.line.paint()).frame(height: 1).padding(.bottom, 10)
                     HStack {
                         Text((trip.ride?.day ?? trip.start).map(Days.short) ?? trip.when).fig(13, .medium, .muted)
                         Spacer()
@@ -204,7 +212,7 @@ struct Dots: View {
     var body: some View {
         GeometryReader { box in
             Path { p in p.move(to: CGPoint(x: 0, y: 1)); p.addLine(to: CGPoint(x: box.size.width, y: 1)) }
-                .stroke(Color.edge, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+                .stroke(Color.edge.paint(), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
         }
         .frame(height: 2)
     }
@@ -249,7 +257,7 @@ struct DayPlanView: View {
                 Timeline(lines: lines, subs: family == .systemLarge).padding(.top, family == .systemLarge ? 14 : 8)
             }
             if family == .systemLarge, let bed = shown?.day.bed {
-                Rectangle().fill(Color.line).frame(height: 1).padding(.vertical, 12)
+                Rectangle().fill(Color.line.paint()).frame(height: 1).padding(.vertical, 12)
                 Mini(icon: "bed.double.fill", text: "\(shown!.tomorrow ? "Tomorrow night" : "Tonight"): \(bed)", color: .muted)
             }
         }
@@ -265,7 +273,7 @@ private struct Timeline: View {
             ForEach(lines) { line in
                 let past = line.state == .past, next = line.state == .next
                 HStack(spacing: 12) {
-                    Circle().fill(next ? Color.wish : past ? .edge : .raise).overlay(Circle().strokeBorder(next ? Color.wish : .edge, lineWidth: 2)).frame(width: 12, height: 12)
+                    Circle().fill((next ? Color.wish : past ? .edge : .raise).paint()).overlay(Circle().strokeBorder((next ? Color.wish : .edge).paint(), lineWidth: 2)).frame(width: 12, height: 12)
                     Text(line.row.at ?? "").fig(14, .semibold, past ? .muted : next ? .wish : .ink).monospacedDigit().frame(width: 44, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(line.row.title).fig(15, .semibold, past ? .muted : .ink).lineLimit(1)
@@ -277,7 +285,7 @@ private struct Timeline: View {
         }
         .frame(maxWidth: .infinity, maxHeight: subs ? CGFloat(lines.count) * 56 : .infinity, alignment: .leading)
         .background(alignment: .leading) {
-            if lines.count > 1 { Rectangle().fill(Color.edge).frame(width: 2).padding(.leading, 5).padding(.vertical, 22) }
+            if lines.count > 1 { Rectangle().fill(Color.edge.paint()).frame(width: 2).padding(.leading, 5).padding(.vertical, 22) }
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
@@ -321,13 +329,13 @@ struct RideView: View {
                         Image(systemName: symbol(ride.way)).font(.system(size: 14))
                         Text(["Next", m.soon(ride)].compactMap { $0 }.joined(separator: ", ")).font(.fig(13))
                     }
-                    .foregroundStyle(Color.muted)
+                    .foregroundStyle(Color.muted.paint())
                     Spacer(minLength: 0)
                     Text("\(ride.from) to \(ride.to)").fig(19, .bold).lineLimit(1).minimumScaleFactor(0.6)
                     Text(times).fig(14, .medium, .muted).padding(.top, 3)
                     Spacer(minLength: 0)
                     if !facts.isEmpty {
-                        Rectangle().fill(Color.line).frame(height: 1).padding(.bottom, 8)
+                        Rectangle().fill(Color.line.paint()).frame(height: 1).padding(.bottom, 8)
                         details
                     }
                 }
@@ -347,12 +355,12 @@ struct RideView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Color.tint, in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color.tint.paint(), in: RoundedRectangle(cornerRadius: 16))
                     .padding(.top, 14)
                     let rest = m.shown.map { Array(m.lines($0.day).filter { $0.state == .later }.prefix(3)) } ?? []
                     if rest.isEmpty { Spacer(minLength: 0) } else { Timeline(lines: rest, subs: false).padding(.top, 10) }
                     if let bed = m.shown?.day.bed {
-                        Rectangle().fill(Color.line).frame(height: 1).padding(.vertical, 12)
+                        Rectangle().fill(Color.line.paint()).frame(height: 1).padding(.vertical, 12)
                         Mini(icon: "bed.double.fill", text: "Tonight: \(bed)", color: .muted)
                     }
                 }
@@ -442,8 +450,8 @@ struct BeforeList: View {
     }
     private func row(on: Bool, title: String, due: String?, color: Color) -> some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 7).fill(on ? Color.sky : .clear)
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(on ? Color.sky : .edge, lineWidth: 2))
+            RoundedRectangle(cornerRadius: 7).fill((on ? Color.sky : .clear).paint(on ? 0.3 : 0))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder((on ? Color.sky : .edge).paint(), lineWidth: 2))
                 .overlay { if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.onSky) } }
                 .frame(width: 22, height: 22)
             Text(title).fig(15, .medium, on ? .muted : .ink).strikethrough(on).lineLimit(1)
