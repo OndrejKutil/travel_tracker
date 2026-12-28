@@ -69,6 +69,8 @@ export function createMap(root: HTMLElement, events: MapEvents) {
 
   const start = new Promise<void>(done =>
     map.on('style.load', () => {
+      // The style loads again after the browser took the graphics card away; the map then still has its pictures.
+      if (map.hasImage('home')) return;
       const states = [
         ['', C.ink, C.sea],
         ['on', C.blue, C.sea],
