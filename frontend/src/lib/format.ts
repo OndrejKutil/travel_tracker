@@ -26,6 +26,12 @@ export const today = () => {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
 };
 
+/** Like 09:30. */
+export const timeNow = () => {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+};
+
 /* Exact days, 'YYYY-MM-DD'. */
 export const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 export const daysFrom = (a: string, b: string) => {

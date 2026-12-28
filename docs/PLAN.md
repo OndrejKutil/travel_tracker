@@ -28,6 +28,9 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 7 | Own domains; emails from an own address, so anyone can reset a password | domains done; emails need an email service from the owner |
 | 8 | Ready for strangers: limits per account, no lost edits, clear errors, a smaller first page | done |
 | 9 | New look: logo, landing page with a globe, sign-up, profile, icons | done |
+| 10 | A real address for every page | done |
+| 11 | Share a trip with a live link; privacy and terms pages | done |
+| 12 | Lists, diary and Today on the page | done |
 
 ## Features
 

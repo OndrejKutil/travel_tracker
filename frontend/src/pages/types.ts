@@ -11,5 +11,5 @@ export interface Page {
   split?: boolean;
   /** A form that has the whole screen on a phone. */
   editing?: boolean;
-  planning?: 'day' | 'all' | 'bookings' | 'form';
+  planning?: 'today' | 'day' | 'all' | 'bookings' | 'lists' | 'diary' | 'form';
 }

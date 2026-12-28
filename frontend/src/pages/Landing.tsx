@@ -1,4 +1,5 @@
-/* What a visitor without an account sees at "/". The trip is made up. */
+/* What a visitor without an account sees at "/". The pictures come from tests/e2e/_shots.mjs, with a made-up trip. */
+import { useState } from 'react';
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
 import { Mark } from '../components/Logo';
@@ -33,81 +34,125 @@ function Hero() {
   );
 }
 
-const DAYS: { day: string; no: number; where: string; stops: [at: string, name: string, note: string][] }[] = [
+type DayStop = [name: string, note: string, at: string];
+const DAYS: { name: string; no: number; map: string; stops: DayStop[] }[] = [
   {
-    day: 'Sun',
+    name: 'Sun',
     no: 18,
-    where: 'Naples',
+    map: 'A map of Naples with a route through three places',
     stops: [
-      ['10:00', 'Archaeological Museum', 'Buy tickets ahead'],
-      ['12:30', 'Sansevero Chapel', '0.6 km away'],
-      ['14:00', 'Spanish Quarter', 'Lunch, 1.0 km away'],
+      ['Archaeological Museum', 'Buy tickets ahead', '10:00'],
+      ['Sansevero Chapel', '0.6 km away', '12:30'],
+      ['Spanish Quarter', 'Lunch, 1.0 km away', '14:00'],
     ],
   },
   {
-    day: 'Mon',
+    name: 'Mon',
     no: 19,
-    where: 'The volcano',
+    map: 'A map of the bay with a route from Vesuvius to Pompeii',
     stops: [
-      ['09:00', 'Vesuvius', '1,281 m'],
-      ['13:30', 'Pompeii', '9.4 km away'],
+      ['Vesuvius', '1,281 m', '09:00'],
+      ['Pompeii', '9.4 km away', '13:30'],
     ],
   },
   {
-    day: 'Tue',
+    name: 'Tue',
     no: 20,
-    where: 'To the coast',
+    map: 'A map of the coast with a route from Sorrento to Positano',
     stops: [
-      ['09:10', 'Naples to Sorrento', 'Train, arrives 10:20'],
-      ['12:00', 'Sorrento to Positano', 'Bus'],
+      ['Naples to Sorrento', 'Train, arrives 10:20', '09:10'],
+      ['Sorrento to Positano', 'Bus', '12:00'],
     ],
   },
 ];
 
-const Planner = () => (
-  <section className="show-plan">
-    <h2>Plan the next one, day by day</h2>
-    <div>
-      {DAYS.map(d => (
-        <div key={d.no}>
-          <h3>
-            {d.day} {d.no}
-            <span>{d.where}</span>
-          </h3>
-          <ol>
-            {d.stops.map(([at, name, note]) => (
-              <li key={name}>
-                <span>{at}</span>
-                <p>
-                  <b>{name}</b>
-                  <small>{note}</small>
-                </p>
-              </li>
-            ))}
-          </ol>
+function Planner() {
+  const [day, setDay] = useState(DAYS[0]);
+  return (
+    <section className="show-plan">
+      <div>
+        <h2>Plan the next one, day by day</h2>
+        <div className="show-days" role="group" aria-label="Day">
+          {DAYS.map(d => (
+            <button key={d.no} type="button" aria-pressed={d === day} onClick={() => setDay(d)}>
+              {d.name} <b>{d.no}</b>
+            </button>
+          ))}
         </div>
-      ))}
-    </div>
-  </section>
-);
+        <ol>
+          {day.stops.map(([name, note, at], i) => (
+            <li key={name}>
+              <span className="no">{i + 1}</span>
+              <span>
+                <b>{name}</b>
+                <small>{note}</small>
+              </span>
+              <span>{at}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="show-map">
+        {/* All three lie on each other, so changing the day does not wait for a picture. */}
+        {DAYS.map(d => (
+          <img
+            key={d.no}
+            className={d === day ? 'on' : undefined}
+            aria-hidden={d !== day}
+            src={`/landing/day${d.no}.webp`}
+            alt={d.map}
+            width={1188}
+            height={1080}
+            loading="lazy"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const Claude = () => (
   <section className="show-claude">
-    <h2>Or tell Claude</h2>
     <div>
-      <p className="said">Add last weekend: two days in Vienna with Anna.</p>
-      <div className="answer">
-        <span>
-          <Icon name="check" />
-        </span>
-        <p>
-          <b>Vienna</b>
-          <small>19 to 20 December, with Anna</small>
-        </p>
-      </div>
+      <h2>Or tell Claude</h2>
       <a className="link" href="/claude">
         How to connect Claude
       </a>
+    </div>
+    <div className="chat">
+      <p className="said">Add last weekend: two days in Vienna with Anna.</p>
+      <div className="answer">
+        <p>Added.</p>
+        <p className="made">
+          <Icon name="check" />
+          <span>
+            <b>Vienna</b>
+            <small>19 to 20 December, with Anna</small>
+          </span>
+        </p>
+      </div>
+      <p className="said">Plan Wednesday in Positano. A hike first, then the beach.</p>
+      <div className="answer">
+        <p>Wednesday 21 April is ready. The hike starts early, before the heat.</p>
+        <ol>
+          <li>
+            <span>08:00</span>
+            <b>Path of the Gods</b>
+          </li>
+          <li>
+            <span>14:00</span>
+            <b>Fornillo Beach</b>
+          </li>
+          <li>
+            <span>19:30</span>
+            <b>Dinner by the water</b>
+          </li>
+        </ol>
+      </div>
+      <p className="said">What do I still have to pack?</p>
+      <div className="answer">
+        <p>Sun cream, a swimsuit and hiking shoes. The other six things are ticked off.</p>
+      </div>
     </div>
   </section>
 );

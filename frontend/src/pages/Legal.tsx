@@ -130,8 +130,9 @@ export const privacyPage = () =>
         'What stays in your browser',
         <p>
           This app sets no cookies and has no analytics. The browser's storage holds what keeps you signed in, a copy of
-          your trips, plans and home so that they open quickly, and whether you last looked at trips abroad or at home.
-          Signing out removes the first two, so sign out on a computer that others use.
+          your trips, plans, lists, diary and home so that they open quickly, diary text that is not saved yet, and
+          whether you last looked at trips abroad or at home. Signing out removes all but the last, so sign out on a
+          computer that others use.
         </p>,
       ],
       [

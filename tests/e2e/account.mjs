@@ -29,7 +29,17 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const p = await open();
   await p.goto(B);
   await p.waitForSelector('h1:text-is("Every trip on one map")');
-  assert.equal(await p.locator('.show-plan li').count(), 7);
+  for (const height of [700, 1400]) { await p.setViewportSize({ width: 1360, height }); assert(await p.evaluate(() => document.querySelector('.show-plan').getBoundingClientRect().top >= innerHeight), 'the first screen is only the globe'); }
+  await p.setViewportSize(SIZES.d.viewport);
+  for (const [day, stop] of [['Mon', 'Vesuvius'], ['Tue', 'Sorrento to Positano'], ['Sun', 'Sansevero Chapel']]) {
+    await p.click(`.show-days button:has-text("${day}")`);
+    await p.waitForSelector(`.show-plan li:has-text("${stop}")`);
+  }
+  for (const img of await p.$$('.show-map img')) {
+    await img.scrollIntoViewIfNeeded();
+    await p.waitForFunction(i => i.complete && i.naturalWidth > 0, img);
+  }
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400);
   const shade = () => p.evaluate(() => { const e = document.getElementById('head'), s = getComputedStyle(e); return [e.getBoundingClientRect().top, s.boxShadow !== 'none']; });
   assert.deepEqual(await shade(), [0, false]);
   await p.mouse.move(600, 500); await p.mouse.wheel(0, 900); await p.waitForTimeout(500);

@@ -1,21 +1,29 @@
 import { spots } from '../../lib/planner/data';
-import { ui, where } from '../../lib/planner/screen';
+import { ui, where, wide } from '../../lib/planner/screen';
 import { state } from '../../lib/state';
 import type { Trip } from '../../lib/types';
 import type { Page } from '../types';
 import { AllDays } from './AllDays';
 import { Bookings } from './Bookings';
 import { DayView } from './DayView';
+import { DiaryView } from './DiaryView';
+import { ListsView } from './ListsView';
 import { Notices } from './Notices';
 import { PlanTop, ViewBar } from './PlanTop';
 import { StayForm } from './StayForm';
 import { DayStrip } from './DayStrip';
+import { TodayView } from './TodayView';
 import { TransportForm } from './TransportForm';
 import { Tray } from './Tray';
 
 export function planPage(t: Trip): Page {
   const { sub, day } = where(t);
-  const top = <PlanTop trip={t} sub={sub} />;
+  const top = <PlanTop trip={t} sub={sub} day={day} />;
+  // On a phone these are for reading, writing and one glance: no map in the way.
+  if (sub === 'today')
+    return { split: wide(), map: wide(), planning: 'today', top, body: <TodayView trip={t} day={day!} /> };
+  if (sub === 'diary') return { split: wide(), map: wide(), planning: 'diary', top, body: <DiaryView trip={t} /> };
+  if (sub === 'lists') return { planning: 'lists', top, body: <ListsView trip={t} /> };
   if (sub === 'day')
     return {
       split: true,
