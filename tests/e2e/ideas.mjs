@@ -46,6 +46,13 @@ for (const width of [390, 320]) {
   await p.setViewportSize({ width, height: 844 }); await go('ideas');
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${width} too wide`);
   await p.screenshot({ path: `shots/ideas-${width}.png`, fullPage: true });
+  // One idea or trip, with everything it can show, may not make the page slide sideways either.
+  for (const t of await call(p, 'travel_data')) {
+    await go(`trip/${t.id}`);
+    const over = await p.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.year-strip')].map(x => x.getBoundingClientRect().right)].some(x => x > innerWidth));
+    assert(!over, `${t.name} is too wide at ${width}`);
+    if (t.name === 'Azores') await p.screenshot({ path: `shots/ideas-one-${width}.png` });
+  }
 }
 assert.deepEqual(bad, []);
 await b.close();
