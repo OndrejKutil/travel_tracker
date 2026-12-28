@@ -1,5 +1,6 @@
 /* Drag things between days. Mouse: grab the thing anywhere. Touch: its handle, so the page still scrolls.
-   [data-key] can be dragged; [data-day] takes it. With [data-list] the place in the list counts too. */
+   [data-key] can be dragged; [data-day] takes it. With [data-list] the place in the list counts too.
+   One with [data-own] only moves inside its own list. */
 type Drop = (key: string, day: string | null, index: number | null) => void;
 
 export function dragBetween(root: HTMLElement, onDrop: Drop) {
@@ -48,7 +49,8 @@ export function dragBetween(root: HTMLElement, onDrop: Drop) {
         Math.max(0, Math.min(innerWidth - 1, x)),
         Math.max(0, Math.min(innerHeight - 1, y)),
       );
-      const next = over?.closest<HTMLElement>('[data-day]') || null;
+      const under = over?.closest<HTMLElement>('[data-day]') || null;
+      const next = 'own' in src!.dataset && under !== src!.closest('[data-day]') ? null : under;
       if (next !== zone) {
         zone?.classList.remove('over');
         slot!.remove();

@@ -12,7 +12,8 @@ export function drawMap(move: boolean) {
   const list = trips ? been() : [];
   const one = view.name === 'trip' ? trips?.find(t => t.id === view.id) : undefined;
   const legend = document.getElementById('legend')!;
-  if (planner.on(one)) {
+  // The diary is about what happened: it has the map of a visited trip.
+  if (planner.on(one) && !(view.sub === 'diary' && !ahead(one!))) {
     const m = planner.map(one!);
     document.body.classList.add('wish');
     legend.hidden = true;

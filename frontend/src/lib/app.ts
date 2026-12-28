@@ -5,20 +5,25 @@ import { accountNow, forget, logout, rpc, SignedOut, signedIn, signInTurn, wake 
 import { drawMap } from './mapView';
 import { loadWorld, map } from './map';
 import { planner } from './planner/screen';
-import { forgetPlans, loadPlans, sends, settled } from './planner/data';
+import { forgetPlans, loadPlans } from './planner/data';
+import { diaryUnsaved, forgetDiary, loadDiary } from './planner/diary';
+import { sends, settled } from './planner/line';
+import { forgetLists, loadLists } from './planner/lists';
 import { nav, route } from './router';
 import { state } from './state';
 import { storage } from './storage';
 import { update } from './store';
 import { toast } from './toast';
 import { yearsOf } from './trips';
-import type { Home, PlanRow, Profile, Trip } from './types';
+import type { DiaryDay, Home, ListItem, PlanRow, Profile, Trip } from './types';
 
 interface Copy {
   at?: number;
   trips: Trip[];
   home: Home | null;
   plans: PlanRow[];
+  lists?: ListItem[];
+  diary?: DiaryDay[];
   profile?: Profile;
 }
 export const savedCopy = () => storage.get<Copy>('travel.copy');
@@ -29,6 +34,8 @@ function takeCopy(copy: Copy) {
   state.home = copy.home || null;
   state.profile = copy.profile || state.profile;
   loadPlans(copy.plans);
+  loadLists(copy.lists);
+  loadDiary(copy.diary);
 }
 
 const popoverOpen = () => !!document.querySelector(':popover-open');
@@ -58,10 +65,12 @@ export async function load(show = true, polite = false, again = 0): Promise<void
   const old = () => mine !== latest || who !== signInTurn();
   running++;
   try {
-    const [trips, home, plans, profile] = await Promise.all([
+    const [trips, home, plans, lists, diary, profile] = await Promise.all([
       rpc<Trip[]>('travel_data'),
       rpc<Home | null>('travel_home'),
       rpc<PlanRow[]>('travel_plans'),
+      rpc<ListItem[]>('travel_lists'),
+      rpc<DiaryDay[]>('travel_diary'),
       rpc<Profile>('travel_profile'),
     ]);
     if (old()) return;
@@ -74,7 +83,9 @@ export async function load(show = true, polite = false, again = 0): Promise<void
     if (missed) return;
     Object.assign(state, { trips, home, profile, stale: null });
     loadPlans(plans);
-    storage.set('travel.copy', { at: Date.now(), trips, home, plans, profile });
+    loadLists(lists);
+    loadDiary(diary);
+    storage.set('travel.copy', { at: Date.now(), trips, home, plans, lists, diary, profile });
     if (!woken) wake();
     woken = true;
   } catch (e) {
@@ -109,6 +120,8 @@ export function signOut(expired = false) {
   if (document.body.classList.contains('full')) setFull(false);
   forget(expired);
   forgetPlans();
+  forgetLists();
+  forgetDiary(expired);
   planner.forget();
   Object.assign(state, {
     ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },
@@ -122,9 +135,15 @@ export function signOut(expired = false) {
 }
 
 /** "Sign out": what was typed last is saved first. */
-export async function leave() {
+export async function leave(sure = false) {
   planner.flush();
   await Promise.race([settled(), new Promise(done => setTimeout(done, 3000))]);
+  if (diaryUnsaved() && !sure)
+    return toast(
+      'Your diary is not saved yet, and signing out would lose it.',
+      () => void leave(true),
+      'Sign out anyway',
+    );
   logout();
   signOut();
 }

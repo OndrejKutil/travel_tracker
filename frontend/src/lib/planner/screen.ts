@@ -4,15 +4,19 @@ import { pairs } from 'd3-array';
 import { render } from '../app';
 import { dragBetween } from '../dnd';
 import { gently } from '../dom';
-import { addDays, dow, km, money, today, uniq } from '../format';
+import { addDays, dow, km, money, uniq } from '../format';
 import type { Leg, PlanPin, Target } from '../map';
 import { left, nav } from '../router';
 import { state } from '../state';
 import type { MaybePoint, Place, Stay, Transport, Trip } from '../types';
 import * as data from './data';
+import { diaryUnsaved, flushDiary } from './diary';
 import { newForm, putSpot, type PlanForm } from './forms';
+import { dropRow, flushLists, listsUnsaved } from './lists';
+import { running, thisDay } from './today';
 
-export type Sub = 'day' | 'all' | 'bookings' | 'stay' | 'transport';
+const SUBS = ['today', 'day', 'all', 'bookings', 'lists', 'diary', 'stay', 'transport'] as const;
+export type Sub = (typeof SUBS)[number];
 export interface Where {
   t: Trip;
   sub: Sub;
@@ -37,19 +41,15 @@ export const jump = (to: string) => {
   go(to);
 };
 export const href = (t: Trip, ...rest: (string | number)[]) => `/trip/${[t.id, ...rest].join('/')}`;
-const wide = () => matchMedia('(min-width: 1000px)').matches;
+export const wide = () => matchMedia('(min-width: 1000px)').matches;
 
 export function where(t: Trip): Where {
   const days = data.daysOf(t);
   const { sub: asked, arg = '' } = state.view;
-  const sub = (
-    ['day', 'all', 'bookings', 'stay', 'transport'].includes(asked || '')
-      ? asked
-      : wide() && days.length > 1
-        ? 'all'
-        : 'day'
-  ) as Sub;
-  const known = [arg, lastDay[t.id], today()].find(d => days.includes(d));
+  const usual: Sub = running(t) && asked !== 'days' ? 'today' : wide() && days.length > 1 ? 'all' : 'day';
+  const sub = SUBS.find(s => s === asked && (s !== 'today' || running(t))) ?? usual;
+  if (sub === 'today') return { t, sub, day: thisDay() };
+  const known = [arg, lastDay[t.id], thisDay()].find(d => days.includes(d));
   const day = sub === 'day' ? known || days[0] || null : null;
   if (day) lastDay[t.id] = day;
   return { t, sub, day };
@@ -61,9 +61,14 @@ function focusAsked() {
   (there?.matches('span') ? there.querySelector('button') : there)?.focus({ preventScroll: true });
   ui.focus = null;
 }
+function flush() {
+  data.flush();
+  flushLists();
+  flushDiary();
+}
 /* Draws again without losing the place on the page. */
 export function refresh(move = false) {
-  data.flush();
+  flush();
   const y = scrollY;
   render(move);
   if (scrollY !== y) scrollTo({ top: y, behavior: 'instant' });
@@ -81,6 +86,7 @@ export function startDragging() {
   dragBetween(document.getElementById('main')!, (key, day, index) => {
     const shown = ui.shown;
     if (!shown) return;
+    if (key.startsWith('row:')) return dropRow(key, index);
     if (key.startsWith('stop:')) {
       const s = shown.t.stops.find(y => y.id === +key.slice(5));
       if (s && day) void data.addItem(shown.t, day, s, true);
@@ -93,12 +99,12 @@ export function startDragging() {
 export const planner = {
   on: data.usesPlanner,
   has: data.hasPlan,
-  flush: data.flush,
+  flush,
   planned: data.isPlanned,
   visited: data.visitedFromPlan,
   shift: data.shift,
   dirty: () => !!ui.form?.dirty,
-  wouldLose: data.wouldLose,
+  wouldLose: () => data.wouldLose() || listsUnsaved() || diaryUnsaved(),
   busy: () => data.saving() || !!ui.open || !!ui.adding || !!ui.form || document.body.classList.contains('dragging'),
   /** Called when a screen is drawn anew. */
   enter() {
@@ -132,7 +138,7 @@ export const planner = {
     return false;
   },
   leave(same: boolean) {
-    data.flush();
+    flush();
     ui.shown = null;
     const kept = jumping;
     jumping = false;
@@ -161,7 +167,7 @@ export const planner = {
     const dayPath = (list: data.Entry[]) => path(list.flatMap((e): End[] => (e.type === 'item' ? [e.x] : ends(e.x))));
     const bed = (s: Stay) => pinAt(s, `stay:${s.id}`, 'bed', '', s.name);
     const taken = () => p.stays.filter(s => s.status !== 'option');
-    if (sub === 'day') {
+    if (sub === 'day' || sub === 'today') {
       const list = data.entries(t, day);
       if (day) {
         dayPath(list);
@@ -178,7 +184,7 @@ export const planner = {
         }
         pinAt(q, e.key, day ? 'num' : 'dot', day ? String(i + 1) : '', name);
       });
-    } else if (sub === 'all') {
+    } else if (sub === 'all' || sub === 'diary' || sub === 'lists') {
       for (const d of data.daysOf(t)) {
         const list = data.entries(t, d);
         dayPath(list);
@@ -218,7 +224,7 @@ export const planner = {
     const shown = ui.shown;
     if (!key || !shown || ui.form?.dirty) return;
     const [type, id] = key.split(':');
-    if (shown.sub === 'all' && type === 'item') {
+    if (shown.sub !== 'day' && type === 'item') {
       const x = data.planOf(shown.t).items.find(y => y.id === +id)!;
       ui.open = key;
       jump(href(shown.t, 'day', x.day!));

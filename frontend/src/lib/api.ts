@@ -138,8 +138,14 @@ async function read<T>(r: Response): Promise<T> {
     /* not JSON: the status says enough */
   }
   if (!r.ok) {
-    const e = body as { error_description?: string; msg?: string; message?: string; error_code?: string } | null;
-    throw new HttpError(r.status, e?.error_description || e?.msg || e?.message, e?.error_code);
+    const e = body as {
+      error_description?: string;
+      msg?: string;
+      message?: string;
+      error_code?: string;
+      code?: string;
+    } | null;
+    throw new HttpError(r.status, e?.error_description || e?.msg || e?.message, e?.error_code ?? e?.code);
   }
   return body as T;
 }

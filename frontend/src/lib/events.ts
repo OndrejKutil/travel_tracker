@@ -66,6 +66,7 @@ export function listen() {
   addEventListener('storage', e => {
     if (e.key === null || e.key === 'travel.session' || e.key === 'travel.user') followOtherTabs();
   });
+  addEventListener('online', () => planner.flush());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) planner.flush();
     else if (state.trips && !state.draft && !planner.busy() && !popoverOpen()) void load(true, true);
