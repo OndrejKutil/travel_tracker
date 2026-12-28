@@ -66,6 +66,7 @@
 .beside > div { position: relative; z-index: 1; width: 400px; max-width: 100%; margin-left: var(--side); padding: var(--bar) 0; }
 .beside h1 { font-size: 3.25rem; line-height: 1.05; letter-spacing: -.03em; }
 .beside form { gap: 28px; margin-top: 40px; }
+.google { min-width: 220px; justify-content: center; }
 
 @media (max-width: 999px) {
   .bare { --side: 40px; }
