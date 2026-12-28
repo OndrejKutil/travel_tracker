@@ -3,7 +3,7 @@ import UIKit
 
 /// The few parts of the app that are not the website, in its look.
 enum Look {
-    static func font(_ size: CGFloat, _ weight: Weight) -> UIFont {
+    static func font(_ size: CGFloat, _ weight: FigWeight) -> UIFont {
         _ = Font.fig(size, weight)
         return UIFont(name: "Figtree-\(weight.rawValue)", size: size) ?? .systemFont(ofSize: size)
     }

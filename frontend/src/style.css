@@ -100,7 +100,8 @@ a.pill { color: var(--ink); text-decoration: none; }
 .switch::after { content: ""; grid-area: 1 / 1; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; background: var(--muted); transition: translate .15s; }
 .switch[aria-checked=true]::before { background: var(--blue); }
 .switch[aria-checked=true]::after { translate: 20px; background: var(--on-blue); }
-.two-ways { display: grid; gap: 12px; }
+.two-ways { display: grid; gap: 14px; margin-top: 36px; }
+.two-ways .first-way { margin: 0; }
 .two-ways .pill { justify-content: center; min-height: 56px; border-radius: 28px; }
 .profile .version { margin-top: 16px; }
 .no-net { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 6px 20px; background: var(--raise); font-weight: 500; }

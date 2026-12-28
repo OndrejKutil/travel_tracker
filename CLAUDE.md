@@ -14,6 +14,10 @@ Page in `frontend/` (React, TypeScript, Vite), server in `backend/` (FastAPI, al
 
 Dark slate and soft blue, Figtree. Colours are the variables at the top of `frontend/src/style.css`; add none. No orange, no pure black or white. Blue means visited, moss green means an idea or a plan, red (`--bad`) is only for removing and for what is missing. One filled button per view. Everything pressable is at least 44px. Custom calendar and menus, never the browser's own. The logo is the folded map (`components/Logo.tsx`, `public/icon.svg`): two parts seen, one still to go. Icons are Lucide's, in `lib/icons.ts`. Plain, short wording; say what a button does. Works with a keyboard, a mouse and a finger; dragging always has another way too.
 
+## iPhone app
+
+`ios/` is Swift around the live site: `App/` the web view and what a page cannot do, `Widget/` the widgets, `Shared/` both. It is built only on GitHub (`ios.yml`), which also takes pictures of the widgets with a made-up trip. The page tells it things through `lib/native.ts` and `lib/phone.ts`; the shape of the widgets' data is there and in `ios/Shared/Snapshot.swift`, so change both. `ios/Shared/world.json` is made by `node ios/scripts/world.mjs`.
+
 ## Checks
 
 ```bash

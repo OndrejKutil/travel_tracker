@@ -12,15 +12,15 @@ extension Color {
     static let been = Color(hex: 0x6F9BBD), dim = Color(hex: 0x3A4B5B), want = Color(hex: 0xA3AD5C), wish = Color(hex: 0xD3DC95)
 }
 
-enum Weight: String { case medium = "Medium", semibold = "SemiBold", bold = "Bold" }
+enum FigWeight: String { case medium = "Medium", semibold = "SemiBold", bold = "Bold" }
 
 extension Font {
-    static func fig(_ size: CGFloat, _ weight: Weight = .medium) -> Font {
+    static func fig(_ size: CGFloat, _ weight: FigWeight = .medium) -> Font {
         _ = fonts
         return .custom("Figtree-\(weight.rawValue)", size: size)
     }
     private static let fonts: Void = {
-        for weight in [Weight.medium, .semibold, .bold] {
+        for weight in [FigWeight.medium, .semibold, .bold] {
             if let url = Bundle.main.url(forResource: "Figtree-\(weight.rawValue)", withExtension: "ttf") {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
@@ -29,7 +29,7 @@ extension Font {
 }
 
 extension View {
-    func fig(_ size: CGFloat, _ weight: Weight = .medium, _ color: Color = .ink) -> some View {
+    func fig(_ size: CGFloat, _ weight: FigWeight = .medium, _ color: Color = .ink) -> some View {
         font(.fig(size, weight)).foregroundStyle(color)
     }
 }
