@@ -28,7 +28,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
 {
   const p = await open();
   await p.goto(B);
-  await p.waitForSelector('h1:text-is("Where have you been?")');
+  await p.waitForSelector('h1:text-is("Every trip on one map")');
   for (const [day, stop] of [['Mon', 'Vesuvius'], ['Tue', 'Sorrento to Positano'], ['Sun', 'Sansevero Chapel']]) {
     await p.click(`.show-days button:has-text("${day}")`);
     await p.waitForSelector(`.show-plan li:has-text("${stop}")`);
@@ -47,29 +47,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.click('#head .up');
   await p.waitForSelector('h1:text-is("Create account")');
 
-  // countries pressed on the globe, or typed, wait for the account
   await p.click('#head .home');
-  await p.fill('#country', 'Atlantis');
-  await p.press('#country', 'Enter');
-  await p.waitForSelector('text=No country is called “Atlantis”.');
-  for (const c of ['portugal', 'Icel']) { await p.fill('#country', c); await p.press('#country', 'Enter'); }
-  await p.waitForSelector('.ask p:text-is("Portugal, Iceland")');
-  await p.waitForTimeout(1500);   // the globe turns to Iceland
-  const globe = await p.locator('.hero canvas').boundingBox();
-  const find = async name => {
-    for (let y = 60; y < globe.height - 60; y += 22)
-      for (let x = globe.width * 0.5; x < globe.width - 20; x += 22) {
-        await p.mouse.move(globe.x + x, globe.y + y);
-        if (await p.evaluate(() => { const t = document.getElementById('tip'); return t.hidden ? '' : t.textContent; }) === name) return true;
-      }
-    return false;
-  };
-  assert(await find('Greenland'), 'pointing at the globe names the country');
-  await p.mouse.down(); await p.mouse.up();
-  await p.waitForSelector('.ask .btn:text-is("Keep these 3 countries")');
-  await p.mouse.down(); await p.mouse.up();
-  await p.waitForSelector('.ask .btn:text-is("Keep these 2 countries")');
-  await p.reload();
   await p.waitForTimeout(1500);
   const drawn = await p.evaluate(async () => {
     let n = 0;
@@ -79,10 +57,9 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
     return n;
   });
   assert.equal(drawn, 0, 'a globe nobody touches is not drawn again');
-  await p.click('.ask .btn:text-is("Keep these 2 countries")');
-  await p.waitForSelector('h1:text-is("Keep your 2 countries")');
-  await shot(p, 'signup-kept');
-  ok('countries on the globe can be pressed, typed and taken back, and wait on the sign-up page');
+  await p.click('.ask .btn:text-is("Create a free account")');
+  await p.waitForSelector('h1:text-is("Create account")');
+  ok('the globe rests when nothing changes, and the button leads to sign-up');
   assert.equal(new URL(p.url()).pathname, '/signup');
   await p.click('form .btn');
   await p.waitForSelector('#email-error:has-text("Write your email")');
@@ -106,23 +83,12 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.waitForSelector('text=Send the link');
   assert.equal(await p.inputValue('#email'), 'a@b.c');
   await p.goto(`${B}/signup`);
-  await p.waitForSelector('h1:text-is("Keep your 2 countries")');
+  await p.waitForSelector('h1:text-is("Create account")');
   ok('sign up: errors by the field, show and hide, a taken address offers sign in and reset');
 
   await p.fill('#email', 'new@b.c');
   await p.fill('#pass', 'long enough');
   await p.click('form .btn');
-  await p.waitForSelector('#toast >> text=Kept 2 countries');
-  await p.waitForSelector('h1:text-is("2 countries")');
-  assert.equal(new URL(p.url()).pathname, '/');
-  assert.equal(await p.evaluate(() => localStorage.getItem('travel.picked')), null);
-  await p.click('a:text-is("Countries I\'ve been to")');
-  await p.waitForSelector('.route >> text=Iceland');
-  ok('the pressed countries are in the new account, once');
-  await p.click('text=Edit trip');
-  await p.click('text=Delete trip');
-  await p.waitForSelector('#toast >> text=Deleted');
-  await hash(p, '');
   await p.waitForSelector('h1:text-is("Where have you been?")');
   await p.waitForSelector('text=Add your first trip');
   await p.waitForTimeout(1500);

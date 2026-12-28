@@ -14,9 +14,8 @@
 .ask { position: absolute; left: var(--side); top: 50%; translate: 0 -50%; width: 480px; pointer-events: none; }
 .ask > * > *, .ask .btn { pointer-events: auto; }
 .ask h1 { font-size: clamp(3.75rem, 5.6vw, 5.5rem); line-height: 1; letter-spacing: -.035em; }
-.ask form { display: block; max-width: 380px; margin-top: 28px; }
-.ask form p { min-height: 3em; margin-top: 12px; font-size: 1.0625rem; overflow-wrap: anywhere; }
-.ask .btn { margin-top: 28px; }
+.ask p { max-width: 24em; margin-top: 24px; font-size: 1.25rem; text-wrap: balance; }
+.ask .btn { margin-top: 36px; }
 .bare .btn { min-height: 52px; padding-inline: 28px; font-size: 1.0625rem; }
 
 .landing > section { padding-inline: var(--side); }
@@ -64,9 +63,6 @@
   .hero { height: clamp(600px, 100vh, 900px); height: clamp(600px, 100svh, 900px); }
   .ask { inset: calc(var(--bar) + 24px) var(--side) 24px; translate: none; width: auto; display: flex; flex-direction: column; }
   .ask h1 { font-size: clamp(2.5rem, 11.8vw, 4.5rem); }
-  .ask form { width: 100%; margin-top: 18px; }
-  .ask form p { min-height: 1.5em; }
-  .ask form .muted { color: var(--ink); }   /* it may lie on the globe */
   .ask .btn { width: 100%; max-width: 420px; margin-top: auto; }
   .show-plan { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 72px; }
   .show-days { margin-top: 24px; }

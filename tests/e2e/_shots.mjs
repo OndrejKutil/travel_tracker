@@ -33,7 +33,7 @@ for (const day of [18, 19, 20]) {
   const p = await b.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });
   await p.goto(B);
   await p.addStyleTag({ content: `:root { scrollbar-gutter: auto; } .bare { --side: 72px !important; } .bare #head { top: 24px; }
-    #head .in, .ask form, .ask .btn { display: none !important; } .hero { height: 630px !important; } .hero canvas { mask: none; }
+    #head .in, .ask p, .ask .btn { display: none !important; } .hero { height: 630px !important; } .hero canvas { mask: none; }
     .home { font-size: 1.75rem !important; } .home .mark { width: 40px; height: 40px; } .ask { top: 54%; } .ask h1 { font-size: 5.5rem; }` });
   await p.waitForTimeout(1500);
   await p.screenshot({ path: new URL('share.png', out).pathname.replace(/^\/(\w:)/, '$1') });
