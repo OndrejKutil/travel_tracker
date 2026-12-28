@@ -76,9 +76,9 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.click('form .btn');
   await p.waitForSelector('#pass-error:has-text("at least 8")');
   assert.equal(await p.getAttribute('#pass', 'aria-invalid'), 'true');
-  await p.click('button:has-text("Show")');
+  await p.click('[aria-label="Show password"]');
   assert.equal(await p.getAttribute('#pass', 'type'), 'text');
-  await p.click('button:has-text("Hide")');
+  await p.click('[aria-label="Hide password"]');
   assert.equal(await p.getAttribute('#pass', 'type'), 'password');
   await shot(p, 'signup-errors');
 
@@ -195,6 +195,14 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const q = await open(); await q.goto(`${B}/oauth/consent?authorization_id=none`); await q.click('text=Continue with Google');
   await q.waitForSelector('text=This connection request has expired'); assert.equal(q.url(), `${B}/oauth/consent?authorization_id=none`);
   await q.context().close();
+  const l = await open(); await l.goto(`${B}/signin`); await signIn(l); await l.waitForSelector('#head .me'); await l.click('#head .me');
+  const row = l.locator('.profile li', { hasText: 'Google' }), who = () => l.evaluate(() => localStorage.getItem('travel.user')), before = await who();
+  await call(l, 'test_google', { on: false }); await row.locator('text=Connect').click();
+  await l.waitForSelector('text=Google was not connected. Try again.'); assert.equal(new URL(l.url()).pathname, '/profile');
+  await call(l, 'test_google', { on: true }); await row.locator('text=Connect').click();
+  await l.waitForSelector('text=Google is connected'); await row.locator('text=someone@gmail.com').waitFor();
+  assert.equal(new URL(l.url()).pathname, '/profile'); assert.equal(await who(), before, 'the same account'); assert.equal(await row.locator('button').count(), 0);
+  await l.context().close();
   ok('Google signs in and goes back to the same page, a refusal says so, and a link from elsewhere does nothing');
 }
 

@@ -1,6 +1,6 @@
 /* Who you are and how much you have seen, then everything that can be changed about the account. */
 import { go } from '../lib/address';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { greatest, least, rollup } from 'd3-array';
 import { Globe } from '../components/Globe';
 import { Icon } from '../components/Icon';
@@ -9,6 +9,7 @@ import { emailNow, rpc } from '../lib/api';
 import { findHome, keep, leave, setHome, signOut } from '../lib/app';
 import { downloadTrips } from '../lib/download';
 import { far, km, plural, uniq } from '../lib/format';
+import { connectGoogle, googleOf } from '../lib/google';
 import { state } from '../lib/state';
 import { update } from '../lib/store';
 import { toast } from '../lib/toast';
@@ -246,6 +247,39 @@ function PasswordRow() {
   );
 }
 
+function GoogleRow() {
+  const [email, setEmail] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void googleOf().then(
+      e => here && setEmail(e),
+      () => {}, // offline: the row only says nothing yet
+    );
+    return () => {
+      here = false;
+    };
+  }, []);
+  async function connect() {
+    setBusy(true);
+    try {
+      await connectGoogle();
+    } catch (e) {
+      setBusy(false);
+      toast(`Could not connect Google: ${(e as Error).message}`);
+    }
+  }
+  return (
+    <Row icon="user" name="Google" value={email || 'Sign in without a password'}>
+      {email === '' && (
+        <button type="button" className="link" disabled={busy} onClick={() => void connect()}>
+          Connect<span className="sr-only"> Google</span>
+        </button>
+      )}
+    </Row>
+  );
+}
+
 function DeleteAccount({ close }: { close: () => void }) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -307,6 +341,7 @@ function Settings() {
         <ul>
           <NameRow />
           <PasswordRow />
+          <GoogleRow />
           <Row icon="chat" name="Claude" value="Ask about your trips and let it fill in plans">
             <a className="link" href="/claude">
               Connect<span className="sr-only"> Claude</span>

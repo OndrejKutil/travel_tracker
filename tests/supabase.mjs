@@ -7,10 +7,10 @@ const db = await database(); await sample(db);
 const users = [OWNER, OTHER], jwt = u => `x.${Buffer.from(JSON.stringify({ sub: u.id, email: u.email })).toString('base64url')}.token-${u.id}`,
   session = u => ({ access_token: jwt(u), refresh_token: `refresh-${u.id}`, expires_in: 3600, token_type: 'bearer', user: u });
 const by = (prefix, token = '') => users.find(u => token.split('.').at(-1) === prefix + u.id);
-const mails = [], waiting = new Set(); // the mails it would have sent; addresses not confirmed yet
+const linked = new Set(), mails = [], waiting = new Set(); // the mails it would have sent; addresses not confirmed yet
 let refusing = false, confirming = false, fail = false, passwords = Object.fromEntries(users.map(u => [u.email, 'demo']));
 
-async function answer(path, q, method, body, token) {
+async function answer(path, q, method, body, token, host) {
   const me = by('token-', token);
   if (path === '/auth/v1/token') {
     const u = q.get('grant_type') === 'refresh_token' ? by('refresh-', body.refresh_token) : users.find(u => u.email === body.email && passwords[u.email] === body.password);
@@ -20,8 +20,9 @@ async function answer(path, q, method, body, token) {
   if (path === '/auth/v1/user') {
     if (!me) return [401, { msg: 'bad token' }];
     if (method === 'PUT' && body.password) passwords[me.email] = body.password;
-    return [200, me];
+    return [200, { ...me, identities: [{ provider: 'email' }, ...(linked.has(me.id) ? [{ provider: 'google', identity_data: { email: 'someone@gmail.com' } }] : [])] }];
   }
+  if (path === '/auth/v1/user/identities/authorize') return me ? [200, { url: `http://${host}/auth/v1/authorize?link=${me.id}&redirect_to=${encodeURIComponent(q.get('redirect_to'))}` }] : [401, { msg: 'bad token' }];
   if (path === '/auth/v1/recover' || path === '/auth/v1/logout') return [200, {}];
   if (path === '/auth/v1/signup') {
     if ((body.password || '').length < 8) return [422, { error_code: 'weak_password', msg: 'Password should be at least 8 characters.' }];
@@ -59,9 +60,10 @@ createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return res.writeHead(204).end();
   // Google, which at once says yes, or no after test_google.
   if (url.pathname === '/auth/v1/authorize') {
-    const s = session(OTHER), back = url.searchParams.get('redirect_to');
+    const link = users.find(u => u.id === url.searchParams.get('link')), s = session(link || OTHER), back = url.searchParams.get('redirect_to');
+    if (link && !refusing) linked.add(link.id);
     return res.writeHead(302, { location: `${back}#${new URLSearchParams(refusing ? { error: 'access_denied', error_description: 'The user denied it' } : { access_token: s.access_token, refresh_token: s.refresh_token, expires_in: 3600, token_type: 'bearer', provider_token: 'g' })}` }).end();
   }
-  const [status, out] = await answer(url.pathname, url.searchParams, req.method, text ? JSON.parse(text) : {}, req.headers.authorization?.replace('Bearer ', ''));
+  const [status, out] = await answer(url.pathname, url.searchParams, req.method, text ? JSON.parse(text) : {}, req.headers.authorization?.replace('Bearer ', ''), req.headers.host);
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(Number(process.argv[2] || 8711), '127.0.0.1', () => console.log('ready'));

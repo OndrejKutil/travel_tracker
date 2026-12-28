@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Beside } from '../components/Beside';
 import { GoogleButton } from '../components/GoogleButton';
+import { PasswordField } from '../components/PasswordField';
 import { ResendButton } from '../components/ResendButton';
 import { HttpError, signUp } from '../lib/api';
 import { enter } from '../lib/enter';
@@ -30,7 +31,6 @@ function problemOf(x: unknown): Problem {
 export function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [shown, setShown] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -88,6 +88,7 @@ export function SignUpPage() {
     <Beside key="form">
       <h1>Create account</h1>
       <form onSubmit={create} noValidate>
+        <GoogleButton />
         <div>
           <label htmlFor="email">Email</label>
           <input
@@ -113,35 +114,26 @@ export function SignUpPage() {
         </div>
         <div>
           <label htmlFor="pass">Password, at least 8 characters</label>
-          <div className="secret">
-            <input
-              id="pass"
-              className="field"
-              type={shown ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              {...marks('pass')}
-            />
-            <button type="button" className="link" aria-controls="pass" onClick={() => setShown(!shown)}>
-              {shown ? 'Hide' : 'Show'}
-              <span className="sr-only"> password</span>
-            </button>
-          </div>
+          <PasswordField
+            id="pass"
+            autoComplete="new-password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            {...marks('pass')}
+          />
           {error('pass')}
         </div>
         <div>
           {error('form')}
-          <button className="btn" disabled={busy}>
+          <button className="btn quiet" disabled={busy}>
             Create account
           </button>
-          <p className="agree muted">
-            By creating an account you accept the <a href="/terms">terms</a>. The <a href="/privacy">privacy page</a>{' '}
-            says what is stored.
-          </p>
         </div>
-        <GoogleButton />
       </form>
+      <p className="agree muted">
+        By creating an account, with Google too, you accept the <a href="/terms">terms</a>. The{' '}
+        <a href="/privacy">privacy page</a> says what is stored.
+      </p>
       <p className="other muted">
         Have an account?{' '}
         <a className="link" href="/signin">
