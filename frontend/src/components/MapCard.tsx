@@ -1,4 +1,5 @@
 /* What can be done with a place selected on the map. */
+import { go } from '../lib/address';
 import { useState } from 'react';
 import { setFull, setHome } from '../lib/app';
 import { addStop } from '../lib/draft';
@@ -57,7 +58,7 @@ export function MapCard({ spot }: { spot: Place }) {
     state.waiting = [s];
     setFull(false);
     closeCard();
-    location.hash = to;
+    go(`/${to}`);
   }
   function act(then: (s: Stop) => void) {
     const s = ready();

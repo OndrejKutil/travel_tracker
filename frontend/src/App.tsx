@@ -1,3 +1,4 @@
+import { here } from './lib/address';
 import { Fragment, useLayoutEffect } from 'react';
 import { Header } from './components/Header';
 import { MapStage } from './components/MapStage';
@@ -14,10 +15,11 @@ import { SignUpPage } from './pages/SignUp';
 
 /** What a visitor who is not signed in gets. An address inside the app asks them to sign in and then opens. */
 function signedOutScreen(): Screen {
-  if (location.hash === '#signup') return { key: 'signup', bare: true, top: <SignUpPage /> };
-  if (location.hash === '#claude') return { key: 'claude', ...connectClaudePage() };
-  if (location.hash.length < 2 && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
-  if (location.hash === '#reset') return { key: 'reset', bare: true, top: <SignInPage reset /> };
+  const at = here();
+  if (at === '/signup') return { key: 'signup', bare: true, top: <SignUpPage /> };
+  if (at === '/claude') return { key: 'claude', ...connectClaudePage() };
+  if (at === '/' && !state.linkExpired && !state.expired) return { key: 'landing', ...landingPage() };
+  if (at === '/reset') return { key: 'reset', bare: true, top: <SignInPage reset /> };
   return { key: 'signin', bare: true, top: <SignInPage /> };
 }
 

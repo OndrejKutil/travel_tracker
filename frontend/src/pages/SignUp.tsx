@@ -81,7 +81,7 @@ export function SignUpPage() {
           <button type="button" className="link" onClick={() => setSentTo(null)}>
             Use another email
           </button>
-          <a className="link" href="#signin">
+          <a className="link" href="/signin">
             Back to sign in
           </a>
         </div>
@@ -105,10 +105,10 @@ export function SignUpPage() {
           {error('email')}
           {problem?.taken && (
             <div className="row left">
-              <a className="link" href="#signin" onClick={() => (state.email = email.trim())}>
+              <a className="link" href="/signin" onClick={() => (state.email = email.trim())}>
                 Sign in
               </a>
-              <a className="link" href="#reset" onClick={() => (state.email = email.trim())}>
+              <a className="link" href="/reset" onClick={() => (state.email = email.trim())}>
                 Reset the password
               </a>
             </div>
@@ -142,7 +142,7 @@ export function SignUpPage() {
       </form>
       <p className="other muted">
         Have an account?{' '}
-        <a className="link" href="#signin">
+        <a className="link" href="/signin">
           Sign in
         </a>
       </p>

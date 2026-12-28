@@ -1,3 +1,4 @@
+import { here } from './address';
 import { load } from './app';
 import { keepPicked } from './picked';
 import { nav } from './router';
@@ -7,9 +8,9 @@ import { state } from './state';
 export async function enter() {
   state.email = '';
   state.expired = false;
-  if (['#signin', '#signup', '#reset'].includes(location.hash)) {
-    history.replaceState(null, '', '#');
-    nav.here = '#';
+  if (['/signin', '/signup', '/reset'].includes(here())) {
+    history.replaceState(null, '', '/');
+    nav.here = '/';
   }
   await load();
   await keepPicked();

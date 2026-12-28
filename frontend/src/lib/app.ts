@@ -1,4 +1,5 @@
 /* Loading, signing out, and what is on screen. */
+import { here } from './address';
 import { closeCard } from './spot';
 import { accountNow, forget, logout, rpc, SignedOut, signedIn, signInTurn, wake } from './api';
 import { drawMap } from './mapView';
@@ -114,8 +115,8 @@ export function signOut(expired = false) {
     profile: { name: '', currency: 'CZK' },
   });
   if (!expired) {
-    history.replaceState(null, '', '#');
-    nav.here = location.hash;
+    history.replaceState(null, '', '/');
+    nav.here = here();
   }
   render();
 }

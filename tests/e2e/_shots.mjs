@@ -9,9 +9,9 @@ const B = process.env.BASE;
 
 for (const day of [18, 19, 20]) {
   const p = await b.newPage({ viewport: { width: 1360, height: 744 }, deviceScaleFactor: 2 });
-  await p.goto(`${B}#signin`);
+  await p.goto(`${B}/signin`);
   await signIn(p);
-  await p.evaluate(d => { location.hash = `trip/130/day/2027-04-${d}`; }, day);
+  await p.evaluate(d => { travel.go(`/trip/130/day/2027-04-${d}`); }, day);
   await p.addStyleTag({ content: '#tools, #legend, .maplibregl-ctrl-attrib { display: none !important; }' });
   await p.waitForTimeout(9000);   // map tiles
   const png = (await p.locator('#map').screenshot()).toString('base64');

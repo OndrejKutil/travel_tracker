@@ -1,5 +1,5 @@
-/* Hash routes: #, #trips, #places/peak, #ideas, #country/IT, #region/x, #trip/12/day/2027-04-18,
-   #plan/12, #edit/12, #new, #new-idea, #new-day, #profile, #claude. */
+/* What each address shows. The addresses themselves are in address.ts. */
+import { here } from './address';
 import { state, type ViewName } from './state';
 import { today } from './format';
 import { map } from './map';
@@ -27,7 +27,7 @@ const draftOf = (t: Trip): Draft => ({
 
 /** A form left with changes, so that Undo can bring it back at its address. */
 interface Left {
-  hash: string;
+  address: string;
   draft: Draft | null;
   form: PlanForm | null;
 }
@@ -37,7 +37,7 @@ export const left = {
     kept = it;
   },
   take<K extends 'draft' | 'form'>(what: K): Left[K] | null {
-    if (location.hash !== kept?.hash) return null;
+    if (here() !== kept?.address) return null;
     const it = kept[what];
     if (it) kept = null;
     return it;
@@ -48,7 +48,7 @@ export const left = {
 const HOME = ['', 'signin', 'signup', 'reset'];
 
 export function route() {
-  const [name, id, sub, arg] = location.hash.slice(1).split('/');
+  const [name, id, sub, arg] = here().slice(1).split('/');
   state.draft = null;
   const trip = state.trips?.find(t => t.id === +id);
   if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
@@ -98,4 +98,4 @@ export function route() {
 }
 
 /** The address that is on screen, to remember where each one was scrolled. */
-export const nav = { here: location.hash };
+export const nav = { here: here() };

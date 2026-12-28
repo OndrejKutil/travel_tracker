@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -268,3 +269,11 @@ async def test_a_wrong_trip_is_not_a_lost_connection():
 
 def test_folding():
     assert places.fold("Łódź") == "lodz" and places.fold("Köln") == "koln"
+
+
+def test_every_page_has_an_address_everywhere():
+    root = Path(__file__).resolve().parents[2]
+    server = {x.split("/")[0] for x in main.PAGES}
+    page = re.search(r"'(trips [a-z -]+)'", (root / "frontend/src/lib/address.ts").read_text(encoding="utf-8")).group(1).split()
+    site = re.findall(r"type: rewrite, source: /([a-z/*-]+)", (root / "render.yaml").read_text(encoding="utf-8"))
+    assert server == {*page, "oauth"} and sorted(site) == sorted(main.PAGES)

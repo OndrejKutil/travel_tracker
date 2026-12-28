@@ -46,3 +46,9 @@ jobs:
         working-directory: frontend
       - run: npm ci && node run.mjs ${{ matrix.tests }}
         working-directory: tests
+  all:   # the one check that main requires, whatever the others are called
+    if: always()
+    needs: [database, server, image, page]
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ join(needs.*.result, '' '') }}" = "success success success success" ]'

@@ -1,3 +1,4 @@
+import { go } from '../../lib/address';
 import { greatest, pairs, sum } from 'd3-array';
 import { Fragment, type ReactNode } from 'react';
 import { Decision } from '../../components/IdeaList';
@@ -67,7 +68,7 @@ function Route({ trip: t }: { trip: Trip }) {
     return (
       <section>
         <p className="muted">No places yet, so it is not on the map.</p>
-        <a className="link" href={`#edit/${t.id}`}>
+        <a className="link" href={`/edit/${t.id}`}>
           Add places
         </a>
       </section>
@@ -116,7 +117,7 @@ export function tripPage(): Page {
     map: true,
     top: (
       <>
-        <a className="link back" href={t.idea ? '#ideas' : '#trips'}>
+        <a className="link back" href={t.idea ? '/ideas' : '/trips'}>
           <Icon name="left" />
           {t.idea ? 'All ideas' : 'All trips'}
         </a>
@@ -137,12 +138,12 @@ export function tripPage(): Page {
         )}
         {t.idea && <StartPlanning key={t.id} trip={t} />}
         <div className="row" style={{ justifyContent: 'flex-start', marginTop: 14 }}>
-          <a className="pill" href={`#edit/${t.id}`}>
+          <a className="pill" href={`/edit/${t.id}`}>
             <Icon name="edit" />
             {t.idea ? 'Edit idea' : 'Edit trip'}
           </a>
           {!t.idea && planner.has(t) && (
-            <a className="pill" href={`#trip/${t.id}/day`}>
+            <a className="pill" href={`/trip/${t.id}/day`}>
               <Icon name="calendar" />
               Open the plan
             </a>
@@ -153,7 +154,7 @@ export function tripPage(): Page {
               className="link"
               onClick={() => {
                 state.waiting = fromPlan;
-                location.hash = `edit/${t.id}`;
+                go(`/edit/${t.id}`);
               }}
             >
               Add {plural(fromPlan.length, 'place')} from the plan
@@ -168,8 +169,8 @@ export function tripPage(): Page {
         {t.idea && <Tray trip={t} day={null} idea />}
         {(before || after) && (
           <nav className="row" aria-label="Other trips">
-            {before ? <a className="link" href={`#trip/${before.id}`}>{`Previous: ${before.name}`}</a> : <span />}
-            {after && <a className="link" href={`#trip/${after.id}`}>{`Next: ${after.name}`}</a>}
+            {before ? <a className="link" href={`/trip/${before.id}`}>{`Previous: ${before.name}`}</a> : <span />}
+            {after && <a className="link" href={`/trip/${after.id}`}>{`Next: ${after.name}`}</a>}
           </nav>
         )}
       </>

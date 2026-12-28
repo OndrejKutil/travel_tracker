@@ -55,7 +55,7 @@ export function connectClaudePage(): Page {
           <ol className="steps">
             {!signedIn() && (
               <li>
-                <a href="#signup">Create an account</a> here first, or <a href="#signin">sign in</a>.
+                <a href="/signup">Create an account</a> here first, or <a href="/signin">sign in</a>.
               </li>
             )}
             <li>

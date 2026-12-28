@@ -39,7 +39,7 @@ export function IdeaList({ ideas, level: Heading = 'h3', decide }: Props) {
       {ideas.map(t => (
         <li key={t.id} data-verdict={t.verdict || undefined}>
           <Heading className="h3">
-            <a href={`#trip/${t.id}`}>{t.name}</a>
+            <a href={`/trip/${t.id}`}>{t.name}</a>
           </Heading>
           {ideaSize(t) && <p className="size">{ideaSize(t)}</p>}
           {ideaWhen(t) && <p>{ideaWhen(t)}</p>}
@@ -47,7 +47,7 @@ export function IdeaList({ ideas, level: Heading = 'h3', decide }: Props) {
           {t.notes && <p className="note">{t.notes}</p>}
           <div className="row">
             {decide && <Decision trip={t} />}
-            <a className="link" href={`#plan/${t.id}`}>
+            <a className="link" href={`/plan/${t.id}`}>
               Plan this trip
             </a>
           </div>

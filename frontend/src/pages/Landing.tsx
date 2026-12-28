@@ -94,7 +94,7 @@ function Hero() {
             {unknown || (n > 5 ? `${names.slice(-4).reverse().join(', ')} and ${n - 4} more` : names.join(', '))}
           </p>
         </form>
-        <a className="btn" href="#signup">
+        <a className="btn" href="/signup">
           {n ? (n === 1 ? 'Keep this country' : `Keep these ${n} countries`) : 'Create a free account'}
         </a>
       </div>
@@ -193,7 +193,7 @@ const Claude = () => (
           <small>19 to 20 December, with Anna</small>
         </p>
       </div>
-      <a className="link" href="#claude">
+      <a className="link" href="/claude">
         How to connect Claude
       </a>
     </div>
@@ -211,7 +211,7 @@ export function landingPage(): Page {
         <section className="last">
           <Mark size={96} />
           <h2>Start with the last trip you remember</h2>
-          <a className="btn" href="#signup">
+          <a className="btn" href="/signup">
             Create a free account
           </a>
           <p className="muted">Other people can't see your trips.</p>

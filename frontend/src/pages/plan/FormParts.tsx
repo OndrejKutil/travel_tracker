@@ -1,4 +1,5 @@
 /* What the forms of a stay and of transport share. */
+import { swap } from '../../lib/address';
 import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { CurrencyMenu } from '../../components/Menu';
@@ -165,7 +166,7 @@ export function PlanFormFrame({ form, children }: { form: PlanForm; children: Re
       await saveForm(form);
       ui.form = null;
       ui.open = null;
-      location.replace(back);
+      swap(back);
     } catch (x) {
       setSaving(false);
       setError(`Not saved: ${(x as Error).message}`);
@@ -175,13 +176,13 @@ export function PlanFormFrame({ form, children }: { form: PlanForm; children: Re
   function leave() {
     if (form.dirty && !sure) return setSure(true);
     ui.form = null;
-    location.replace(back);
+    swap(back);
   }
   function drop() {
     if (!old) return;
     ui.form = null;
     const name = 'name' in old ? old.name : `${old.from_name} to ${old.to_name}`;
-    location.replace(back);
+    swap(back);
     setTimeout(() => remove(t, type, old, name), 60);
   }
   return (

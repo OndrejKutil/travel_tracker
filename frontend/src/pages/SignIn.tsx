@@ -142,7 +142,7 @@ export function SignInPage({ reset }: { reset?: boolean }) {
       <SignInForm onDone={enter} reset={reset} />
       <p className="other muted">
         New here?{' '}
-        <a className="link" href="#signup">
+        <a className="link" href="/signup">
           Create account
         </a>
       </p>
@@ -208,7 +208,7 @@ export function NewPasswordPage() {
       <NewPasswordForm
         onDone={async () => {
           state.recovery = false;
-          history.replaceState(null, '', '#');
+          history.replaceState(null, '', '/');
           await load();
           update();
           toast('Your password is changed');

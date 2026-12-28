@@ -27,6 +27,8 @@ PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 TILES = "https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"  # map and hills
 SAFE = {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
+PAGES = ("trips places ideas profile claude new new-idea new-day signin signup reset privacy terms "   # and in frontend/src/lib/address.ts
+         "places/* trip/* plan/* edit/* country/* region/* shared/* oauth/consent").split()             # and in render.yaml
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
 
@@ -117,10 +119,11 @@ def build(settings: Settings, page: Path = PAGE) -> FastAPI:
         config = json.dumps({"supabaseUrl": settings.supabase_url, "supabaseKey": settings.supabase_key, "apiUrl": ""}).replace("<", "\\u003c")
         html = (page / "index.html").read_text(encoding="utf-8").replace('id="config">{}<', f'id="config">{config}<')
 
-        @app.get("/")
-        @app.get("/oauth/consent")
         def index():
             return HTMLResponse(html)
+
+        for path in ("", *PAGES):
+            app.add_api_route("/" + path.replace("*", "{rest:path}"), index)
 
         app.mount("/", StaticFiles(directory=page))
     return app

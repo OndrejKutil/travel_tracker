@@ -26,13 +26,13 @@ export function PlanTop({ trip: t, sub }: { trip: Trip; sub: Sub }) {
   ];
   return (
     <>
-      <a className="link back" href="#trips">
+      <a className="link back" href="/trips">
         <Icon name="left" />
         All trips
       </a>
       <div className="row plan-title">
         <h1>{t.name}</h1>
-        <a className="pill" href={`#edit/${t.id}`}>
+        <a className="pill" href={`/edit/${t.id}`}>
           <Icon name="edit" />
           Edit trip
         </a>

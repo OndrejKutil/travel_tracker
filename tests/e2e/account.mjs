@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { launch, signIn, outside } from './_browser.mjs';
 
-const B = process.env.BASE.replace(/\/?$/, '/'), API = process.env.API;
+const B = process.env.BASE, API = process.env.API;
 const b = await launch(), bad = [];
 const ok = m => console.log('ok ', m);
 const open = async (options = {}) => {
@@ -16,7 +16,7 @@ const open = async (options = {}) => {
 };
 const call = async (p, name, data = {}) =>
   (await p.request.post(`${API}/rest/v1/rpc/${name}`, { data, headers: { Authorization: 'Bearer test' } })).json();
-const hash = async (p, h) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(400); };
+const hash = async (p, h) => { await p.evaluate(h => { travel.go('/'+h); }, h); await p.waitForTimeout(400); };
 const shot = async (p, name) => {
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${name} is wider than the screen`);
   await p.screenshot({ path: `shots/acc-${name}.png`, fullPage: true });
@@ -83,7 +83,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.waitForSelector('h1:text-is("Keep your 2 countries")');
   await shot(p, 'signup-kept');
   ok('countries on the globe can be pressed, typed and taken back, and wait on the sign-up page');
-  assert.equal(new URL(p.url()).hash, '#signup');
+  assert.equal(new URL(p.url()).pathname, '/signup');
   await p.click('form .btn');
   await p.waitForSelector('#email-error:has-text("Write your email")');
   await p.fill('#email', 'new@b.c');
@@ -105,7 +105,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.click('a:text-is("Reset the password")');
   await p.waitForSelector('text=Send the link');
   assert.equal(await p.inputValue('#email'), 'a@b.c');
-  await p.goto(`${B}#signup`);
+  await p.goto(`${B}/signup`);
   await p.waitForSelector('h1:text-is("Keep your 2 countries")');
   ok('sign up: errors by the field, show and hide, a taken address offers sign in and reset');
 
@@ -114,7 +114,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   await p.click('form .btn');
   await p.waitForSelector('#toast >> text=Kept 2 countries');
   await p.waitForSelector('h1:text-is("2 countries")');
-  assert.equal(new URL(p.url()).hash, '');
+  assert.equal(new URL(p.url()).pathname, '/');
   assert.equal(await p.evaluate(() => localStorage.getItem('travel.picked')), null);
   await p.click('a:text-is("Countries I\'ve been to")');
   await p.waitForSelector('.route >> text=Iceland');
@@ -150,7 +150,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const p = await open({ reducedMotion: 'reduce' });   // or the globe would turn for the whole minute
   await p.clock.install();
   await call(p, 'test_confirmation', { on: true });
-  await p.goto(`${B}#signup`);
+  await p.goto(`${B}/signup`);
   await p.fill('#email', 'later@b.c');
   await p.fill('#pass', 'long enough');
   await p.click('form .btn');
@@ -161,9 +161,9 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   for (let i = 0; i < 61; i++) await p.clock.runFor(1000);
   await p.click('button:has-text("Send the email again")');
   await p.waitForSelector('text=Sent again.');
-  assert.deepEqual((await call(p, 'test_mails')).map(m => [m.email, m.redirect]), [['later@b.c', B], ['later@b.c', B]]);
+  assert.deepEqual((await call(p, 'test_mails')).map(m => [m.email, m.redirect]), [['later@b.c', `${B}/`], ['later@b.c', `${B}/`]]);
   const s = await call(p, 'test_confirm', { email: 'later@b.c' });
-  await p.goto(`${B}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&type=signup&expires_in=3600`);
+  await p.goto(`${B}/#access_token=${s.access_token}&refresh_token=${s.refresh_token}&type=signup&expires_in=3600`);
   await p.waitForSelector('h1:text-is("Where have you been?")');
   assert(!p.url().includes('token'), p.url());
   await call(p, 'test_confirmation', { on: false });
@@ -176,19 +176,19 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const p = await open();
   const sent = [];
   p.on('request', r => /\/auth\/v1\/recover/.test(r.url()) && sent.push([new URL(r.url()).searchParams.get('redirect_to'), r.postDataJSON()]));
-  await p.goto(`${B}#trip/12`);   // an address inside the app asks for the sign-in
+  await p.goto(`${B}/trip/12`);   // an address inside the app asks for the sign-in
   await p.waitForSelector('text=Sign in to see your trips.');
   assert(!(await p.isVisible('.add')), 'no Add a trip when signed out');
   await p.click('text=Forgot your password?');
   await p.fill('#email', 'nobody@b.c');
   await p.click('text=Send the link');
   await p.waitForSelector('text=If this email has an account, a link is on its way.');
-  assert.deepEqual(sent, [[B, { email: 'nobody@b.c' }]]);
-  await p.goto(`${B}#error_description=Email+link+is+invalid+or+has+expired`);
+  assert.deepEqual(sent, [[`${B}/`, { email: 'nobody@b.c' }]]);
+  await p.goto(`${B}/#error_description=Email+link+is+invalid+or+has+expired`);
   await p.waitForSelector('text=That link has expired.');
   assert(!p.url().includes('error'), p.url());
   const s = await (await p.request.post(`${API}/auth/v1/token?grant_type=password`, { data: { email: 'other@b.c', password: 'demo' } })).json();
-  await p.goto(`${B}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&type=recovery`);
+  await p.goto(`${B}/#access_token=${s.access_token}&refresh_token=${s.refresh_token}&type=recovery`);
   await p.waitForSelector('h1:text-is("Set a new password")');
   assert(!p.url().includes('token'), p.url());
   await p.fill('#newpass', 'short');
@@ -272,11 +272,11 @@ for (const [n, size] of Object.entries(SIZES)) {
     if (r.url().includes('gone')) return route.fulfill({ status: 404, headers, json: { msg: 'not found' } });
     if (r.method() === 'POST') {
       answers.push(r.postDataJSON().action);
-      return route.fulfill({ headers, json: { redirect_url: r.url().includes('script') ? 'javascript:document.title="ran"' : `${B}icon.svg?answer=${r.postDataJSON().action}` } });
+      return route.fulfill({ headers, json: { redirect_url: r.url().includes('script') ? 'javascript:document.title="ran"' : `${B}/icon.svg?answer=${r.postDataJSON().action}` } });
     }
     return route.fulfill({ headers, json: { authorization_id: 'abc', redirect_uri: 'https://claude.ai/api/mcp/auth_callback', scope: 'email', client: { name: 'Claude' } } });
   });
-  await p.goto(`${B}oauth/consent?authorization_id=abc`);
+  await p.goto(`${B}/oauth/consent?authorization_id=abc`);
   await p.waitForSelector('text=Sign in to let an app use your trips.');
   await shot(p, `consent-signin-${n}`);
   await p.fill('#email', 'other@b.c');
@@ -289,15 +289,15 @@ for (const [n, size] of Object.entries(SIZES)) {
   await p.click('button:text-is("Allow")');
   await p.waitForURL(/answer=approve/);
   // Signed in already: no asking again.
-  await p.goto(`${B}oauth/consent?authorization_id=abc`);
+  await p.goto(`${B}/oauth/consent?authorization_id=abc`);
   await p.click('button:text-is("Deny")');
   await p.waitForURL(/answer=deny/);
   assert.deepEqual(answers, ['approve', 'deny']); answers.length = 0;
-  await p.goto(`${B}oauth/consent?authorization_id=script`);
+  await p.goto(`${B}/oauth/consent?authorization_id=script`);
   await p.click('button:text-is("Allow")');
   await p.waitForSelector('text=that return address is not allowed');
   assert.notEqual(await p.title(), 'ran');
-  await p.goto(`${B}oauth/consent?authorization_id=gone`);
+  await p.goto(`${B}/oauth/consent?authorization_id=gone`);
   await p.waitForSelector('text=This connection request has expired or was already answered.');
   await p.context().close();
 }

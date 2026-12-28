@@ -5,7 +5,7 @@ const B=process.env.BASE;
 export const b=await launch();export const bad=[];const calls=[];
 
 export const open=async(o,h)=>{const p=await(await b.newContext(o)).newPage();p.setDefaultTimeout(process.env.CI ? 40000 : 8000);p.on('pageerror',e=>bad.push(e.stack));p.on('console',m=>m.type()==='error'&&!outside(m)&&!/400/.test(m.text())&&bad.push(m.text()));p.on('request',r=>/rpc\/travel_plan_/.test(r.url())&&calls.push([r.url().split('travel_plan_')[1],r.postDataJSON()]));await p.goto(B+'#signin');await p.fill('#email','a@b.c');await p.fill('#pass','demo');await p.click('form .btn');await p.waitForSelector('#head nav a[aria-current]');await p.waitForTimeout(600);await go(p,h);return p};
-export const go=async(p,h)=>{await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(500)};
+export const go=async(p,h)=>{await p.evaluate(h=>{travel.go('/'+h)},h);await p.waitForTimeout(500)};
 export const ok=m=>console.log('ok ',m),plan=async(p)=>{const r=await p.request.post(process.env.API+'/rest/v1/rpc/travel_plans',{data:{},headers:{Authorization:'Bearer test'}});return (await r.json()).find(x=>x.trip===130)};
 export const names=p=>p.$$eval('.plan .words b',x=>x.map(y=>y.textContent));
 const mid=async(p,s)=>{const r=await p.locator(s).first().boundingBox();return[r.x+r.width/2,r.y+r.height/2]};
