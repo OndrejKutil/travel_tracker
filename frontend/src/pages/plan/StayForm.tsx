@@ -66,7 +66,15 @@ export function StayForm({ form }: { form: Extract<PlanForm, { type: 'stay' }> }
         placeholder="Paste it from Booking or anywhere"
         inputMode="url"
       />
-      <TextField form={form} id="note" field="notes" label="Note" rows={1} maxLength={5000} />
+      <TextField
+        form={form}
+        id="note"
+        field="notes"
+        label="Note"
+        rows={1}
+        maxLength={5000}
+        placeholder="Booking code, door code, where the key is"
+      />
     </PlanFormFrame>
   );
 }

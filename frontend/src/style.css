@@ -456,13 +456,13 @@ body.full #card { bottom: calc(40px + env(safe-area-inset-bottom)); }
   .planning:not(.full, .editing) #stage { height: 230px; min-height: 0; }
   .planning:not(.full) #search, .planning:not(.full) #zoom [data-zoom=home] { display: none; }
   .planning:not(.full) #tools { justify-content: flex-end; }
-  .planning:not(.editing) .tabs, .planning .viewbar .two { display: none; }
+  .planning:not(.editing) .tabs { display: none; }
   .planning .viewbar { margin-top: 10px; }
-  .planning:not(.editing) .bottom { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  .planning:not(.editing) .bottom { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
   .full .bottom { display: none !important; }
-  .bottom a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 22px; color: var(--ink); font-weight: 600; text-decoration: none; }
+  .bottom a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 14px; color: var(--ink); font-size: .8125rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
   .bottom [aria-current] { background: var(--ink); color: var(--bg); }
-  .bottom .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .bottom .dot { position: absolute; top: 6px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
   .planning:not(.editing) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); scroll-padding-bottom: 90px; }
   .planning:not(.editing) #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }

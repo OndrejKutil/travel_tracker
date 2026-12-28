@@ -143,6 +143,12 @@ export function tripPage(): Page {
             <Icon name="edit" />
             {t.idea ? 'Edit idea' : 'Edit trip'}
           </a>
+          {!t.idea && (
+            <a className="pill" href={`/trip/${t.id}/diary`}>
+              <Icon name="book" />
+              Diary
+            </a>
+          )}
           {!t.idea && <ShareButton trip={t} />}
           {!t.idea && planner.has(t) && (
             <a className="pill" href={`/trip/${t.id}/day`}>

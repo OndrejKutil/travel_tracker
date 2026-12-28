@@ -1,35 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { ShareButton } from '../../components/ShareButton';
 import { server } from '../../lib/api';
-import { daysOff, plural, range } from '../../lib/format';
-import { around, daysOf, missing, nags, placed } from '../../lib/planner/data';
+import { daysOff, nice, plural, range } from '../../lib/format';
+import { around, daysOf, exact, missing, nags, placed } from '../../lib/planner/data';
 import { href, type Sub } from '../../lib/planner/screen';
+import { running, thisDay } from '../../lib/planner/today';
 import { state } from '../../lib/state';
 import type { Trip } from '../../lib/types';
 
-export function PlanTop({ trip: t, sub }: { trip: Trip; sub: Sub }) {
+interface Tab {
+  to: string;
+  text: string;
+  icon: string;
+  on: boolean;
+  flag?: number | false;
+}
+
+export function PlanTop({ trip: t, sub, day }: { trip: Trip; sub: Sub; day: string | null }) {
   const days = daysOf(t);
   const off = state.home?.country === 'CZ' && days.length ? daysOff(days) : 0;
   const lack = missing(t);
   const nag = nags(t) && lack.length;
-  const link = (to: string, text: string, current: boolean, extra?: React.ReactNode) => (
-    <a href={href(t, to)} aria-current={current ? 'page' : undefined}>
-      {text}
-      {extra}
+  const going = running(t);
+  const over = !going && exact(t.start) && t.start < thisDay();
+  const tabs: Tab[] = [
+    ...(going ? [{ to: 'today', text: 'Today', icon: 'sun', on: sub === 'today' }] : []),
+    { to: 'days', text: 'Days', icon: 'calendar', on: sub === 'day' || sub === 'all' },
+    { to: 'bookings', text: 'Bookings', icon: 'pass', on: sub === 'bookings', flag: nag && lack.length },
+    { to: 'lists', text: 'Lists', icon: 'lists', on: sub === 'lists' },
+    { to: 'diary', text: 'Diary', icon: 'book', on: sub === 'diary' },
+  ];
+  const link = (x: Tab, inside: ReactNode) => (
+    <a key={x.to} href={href(t, x.to)} aria-current={x.on ? 'page' : undefined}>
+      {inside}
     </a>
   );
-  const facts = [
-    range(t.start, t.end),
-    days.length && plural(days.length, 'day'),
-    off && `${plural(off, 'day')} off work`,
-    t.people?.length && `with ${t.people.join(', ')}`,
-  ];
+  const now = sub === 'today' && day;
+  const facts = now
+    ? [nice(now), days.length > 1 && `day ${days.indexOf(now) + 1} of ${days.length}`]
+    : [
+        range(t.start, t.end),
+        days.length && plural(days.length, 'day'),
+        off && `${plural(off, 'day')} off work`,
+        t.people?.length && `with ${t.people.join(', ')}`,
+      ];
   return (
     <>
-      <a className="link back" href="/trips">
+      <a className="link back" href={over ? `/trip/${t.id}` : '/trips'}>
         <Icon name="left" />
-        All trips
+        {over ? 'Back to the trip' : 'All trips'}
       </a>
       <div className="row plan-title">
         <h1>{t.name}</h1>
@@ -42,24 +62,28 @@ export function PlanTop({ trip: t, sub }: { trip: Trip; sub: Sub }) {
         </div>
       </div>
       <p className="muted">{facts.filter(Boolean).join(', ') || 'No dates yet'}</p>
-      {t.notes && <p className="text">{t.notes}</p>}
+      {t.notes && !now && <p className="text">{t.notes}</p>}
       <nav className="tabs" aria-label="This trip">
-        {link('days', 'Days', sub !== 'bookings')}
-        {link(
-          'bookings',
-          'Bookings',
-          sub === 'bookings',
-          nag ? <span className="flag">{lack.length} missing</span> : null,
+        {tabs.map(x =>
+          link(
+            x,
+            <>
+              {x.text}
+              {!!x.flag && <span className="flag">{x.flag} missing</span>}
+            </>,
+          ),
         )}
       </nav>
       <nav className="bottom" aria-label="This trip, short">
-        {link('day', 'Days', sub === 'day')}
-        {link('all', 'All days', sub === 'all')}
-        {link(
-          'bookings',
-          'Bookings',
-          sub === 'bookings',
-          nag ? <span className="dot" role="img" aria-label={`${lack.length} missing`} /> : null,
+        {tabs.map(x =>
+          link(
+            x,
+            <>
+              <Icon name={x.icon} />
+              {x.text}
+              {!!x.flag && <span className="dot" role="img" aria-label={`${x.flag} missing`} />}
+            </>,
+          ),
         )}
       </nav>
     </>

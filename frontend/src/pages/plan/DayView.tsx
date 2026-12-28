@@ -2,12 +2,15 @@
 import type { KeyboardEvent } from 'react';
 import { Icon } from '../../components/Icon';
 import { far, km, metres, nice } from '../../lib/format';
+import { textOf } from '../../lib/planner/diary';
+import { thisDay } from '../../lib/planner/today';
 import { map } from '../../lib/map';
 import { beds, entries, move, nags, nights, options, placed, riding, type Entry } from '../../lib/planner/data';
 import { href, refresh, ui } from '../../lib/planner/screen';
 import { state } from '../../lib/state';
 import type { MaybePoint, Trip } from '../../lib/types';
 import { AddField } from './AddField';
+import { DiaryField } from './DiaryField';
 import { ItemDetail } from './ItemDetail';
 import { WAY } from './ways';
 
@@ -141,6 +144,12 @@ export function DayView({ trip: t, day }: { trip: Trip; day: string }) {
       {!list.length && <p className="muted empty">Nothing planned for this day yet.</p>}
       <Sleep trip={t} day={day} />
       <AddField trip={t} day={day} />
+      {(day <= thisDay() || textOf(t, day)) && (
+        <div className="diary-day">
+          <h3>Diary</h3>
+          <DiaryField trip={t} day={day} hint="A few lines about this day" />
+        </div>
+      )}
     </section>
   );
 }

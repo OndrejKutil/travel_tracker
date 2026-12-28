@@ -143,6 +143,13 @@ export interface ListItem {
   due: string | null;
 }
 
+/** What was written about one day of a trip. */
+export interface DiaryDay {
+  trip: number;
+  day: string;
+  text: string;
+}
+
 export interface Profile {
   name: string;
   currency: string;

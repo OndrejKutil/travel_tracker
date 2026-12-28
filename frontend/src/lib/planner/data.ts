@@ -1,13 +1,15 @@
 /* The plans of the trips: days, stays and transport, and the changes to them. */
-import { keep, load } from '../app';
-import { HttpError, rpc } from '../api';
+import { load } from '../app';
+import { HttpError } from '../api';
 import { addDays, daysFrom, km, nice, range, today } from '../format';
 import { elevationOf } from '../spot';
 import { state } from '../state';
 import { update } from '../store';
 import { toast } from '../toast';
 import type { Item, MaybePoint, Place, Plan, PlanRow, Point, Stay, Stop, Transport, Trip } from '../types';
+import { onTheWay, queue as inLine } from './line';
 import { refresh, ui } from './screen';
+import { running, thisDay } from './today';
 
 export type Entry =
   | { key: string; type: 'item'; x: Item; at: string | null }
@@ -94,36 +96,19 @@ export const hasPlan = (t: Trip) => {
   const p = plans.get(t.id);
   return !!p && p.items.length + p.stays.length + p.transport.length > 0;
 };
-/** A trip shows its planner while it is still to come, or going on and planned here. */
+/** A trip shows its planner while it is still to come or going on. A single day only when it was planned here. */
 export const usesPlanner = (t: Trip | undefined | null): boolean =>
   !!t &&
   !t.idea &&
-  (!!state.view.sub ||
+  ((!!state.view.sub && (state.view.sub !== 'today' || running(t))) ||
     t.start! > today().slice(0, t.start?.length) ||
-    (exact(t.end) ? t.end > today() || (hasPlan(t) && t.end >= today()) : hasPlan(t) && t.start === today()));
+    (exact(t.end) && t.end > thisDay()) ||
+    (running(t) && (t.end! > t.start! || hasPlan(t))));
 
 /* ---------- saving ---------- */
-let busy = 0;
-let sent = 0;
-let line: Promise<unknown> = Promise.resolve();
-/** How many changes were sent so far, to notice one that happened meanwhile. */
-export const sends = () => sent;
-export const settled = () => line;
-
-/** One after another, so the order of changes is kept. */
 function queue<T>(name: string, args: object): Promise<T> {
-  busy++;
-  sent++;
-  const job = line.then(() => rpc<T>(name, args));
-  line = job.catch(() => {});
-  return job
-    .then(r => {
-      keep({ plans: [...plans].map(([trip, p]) => ({ trip, ...p })) });
-      return r;
-    })
-    .finally(() => {
-      busy--;
-    });
+  const copy = () => ({ plans: [...plans].map(([trip, p]) => ({ trip, ...p })) });
+  return inLine(name, args, copy) as Promise<T>;
 }
 /** When it fails, the page goes back to what the database has. */
 export function send<T = unknown>(name: string, args: object): Promise<T> {
@@ -285,9 +270,9 @@ export function flush() {
       },
     );
 }
-export const saving = () => busy > 0 || typed.size > 0;
+export const saving = () => onTheWay() > 0 || typed.size > 0;
 /** Closing the page now would lose something: the one change on its way still arrives. */
-export const wouldLose = () => busy > 1 || failed;
+export const wouldLose = () => onTheWay() > 1 || failed;
 
 export function setStatus(
   t: Trip,
