@@ -154,7 +154,7 @@ body.wish .route li.here .badge { background: var(--wish); color: var(--on-blue)
 
 /* ---------- form ---------- */
 .narrow { max-width: 556px; margin-inline: auto; }
-form { display: grid; gap: 34px; margin-top: 28px; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; margin-top: 28px; }
 form > fieldset { display: contents; }
 .chip, .link, .menu button, .results li, .hint, #toast span { min-width: 0; overflow-wrap: anywhere; }
 label, .label { display: block; color: var(--muted); }

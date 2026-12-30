@@ -122,3 +122,20 @@
   .guide > section { grid-column: 1; }
   .guide .things { grid-column: 2; grid-row: 1 / 4; position: sticky; top: var(--bar); }
 }
+
+/* ---------- phones: a bit smaller everywhere ---------- */
+/* Last, over all other files. Every size in rem follows the first line; what is pressed stays at least 44px. */
+@media (max-width: 720px) {
+  :root { font-size: .9375rem; }
+  input, textarea, .field { font-size: 16px !important; }   /* an iPhone zooms the page into a smaller field */
+  h1, .planning h1, .profile h1, .about h1 { font-size: 1.8rem; }
+  h2, .day h2, .tasks h2, .profile h2, #main .year h2, .staged #body h2 { font-size: 1.3333rem; }
+  .btn { min-height: 44px; }
+  #top, .planning #top, .map-first #top { padding-top: 12px; }
+  #top { padding-bottom: 10px; }
+  #body > section { padding-top: 20px; }
+  #body > section + section, .profile section { padding-top: 34px; }
+  #body > .year + .year { padding-top: 24px; }
+  .rows > li { padding-block: 9px; }
+  .facts { gap: 4px 20px; margin-top: 12px; }
+}
