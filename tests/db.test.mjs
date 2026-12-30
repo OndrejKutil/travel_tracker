@@ -110,6 +110,21 @@ await no(me('travel_share', { p_trip: trip, p_on: true }, { client_id: 'claude' 
   await no(me('travel_set_country', { p_country: 'Czechia' })); ok('the calendar: holidays, days off, and nobody else reaches it');
 }
 
+{ // erased 30 days after deleting, not before
+  const age = (t, days) => db.query(`update travel.${t} set deleted_at = now() - interval '${days} days' where deleted_at is not null`), left = async t => (await db.query(`select count(*)::int n from travel.${t} where deleted_at is not null`)).rows[0].n;
+  const { trip_id: gone } = await me('travel_add_trip', { p: { name: 'Wrong one', stops: [{ country: 'FR' }] } }); await me('travel_set_deleted', { p_trips: [gone], p_stops: [], p_deleted: true });
+  await me('travel_holidays_set_deleted', { p_days: ['2027-01-01'], p_deleted: true });
+  const mine = await me('travel_deleted'); assert(mine.trips.some(t => t.name === 'Wrong one')); assert.equal(mine.holidays[0].name, 'New Year'); assert(mine.diary.some(d => d.previous === 'Sun.')); assert(!JSON.stringify(mine).includes('user_id'));
+  assert(Object.values(await them('travel_deleted')).every(x => !x.length)); await no(nobody('travel_deleted'), /permission denied/);
+  for (const t of ['trips', 'holidays']) await age(t, 29); await db.query('select travel.erase_deleted()'); assert.equal(await left('trips'), 1); assert.equal(await left('holidays'), 1);
+  const before = (await me('travel_data')).length, tables = ['trips', 'stops', 'plan_items', 'stays', 'transport', 'list_items', 'diary', 'holidays', 'free_dates'];
+  for (const t of tables) await age(t, 31); await db.query(`update travel.diary set updated_at = now() - interval '31 days'`); await db.query('select travel.erase_deleted()');
+  for (const t of tables) assert.equal(await left(t), 0, t);
+  assert.equal((await me('travel_data')).length, before); assert.equal((await db.query(`select count(*)::int n from travel.stops where trip_id = ${gone}`)).rows[0].n, 0);
+  assert.equal((await me('travel_diary'))[0].text, 'Back.'); assert((await me('travel_deleted')).diary.every(d => !d.previous));
+  await no(db.transaction(async tx => { await tx.exec('set local role authenticated'); await tx.query('select travel.erase_deleted()'); }), /permission denied/); ok('deleted things can be downloaded for 30 days, then are gone, and nothing else is');
+}
+
 await me('travel_set_profile', { p: { name: 'Eva', currency: 'EUR' } }); await me('travel_set_profile', { p: { name: 'Eva N' } }); assert.deepEqual(await me('travel_profile'), { name: 'Eva N', currency: 'EUR' });
 assert.deepEqual(await them('travel_profile'), { name: '', currency: 'CZK' }); await no(me('travel_set_profile', { p: { currency: 'euro' } }));
 await them('travel_set_home', { p: { name: 'Oslo', country: 'no', lat: 59.9, lon: 10.7 } }); await them('travel_set_home', { p: null }); assert.equal((await me('travel_home')).name, 'Brno'); ok('profile and home are separate');

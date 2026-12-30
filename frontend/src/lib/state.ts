@@ -16,6 +16,7 @@ export type ViewName =
   | 'claude'
   | 'privacy'
   | 'terms'
+  | 'sources'
   | 'shared'
   | 'missing';
 export interface View {

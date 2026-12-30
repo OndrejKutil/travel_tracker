@@ -7,13 +7,18 @@ const UPDATED = '30 December 2026';
 
 const Contact = () => (
   <p>
-    Write to <a href="mailto:me@ondrejkutil.com">me@ondrejkutil.com</a>, or open an issue on{' '}
+    Write to Ondřej Kutil at <a href="mailto:me@ondrejkutil.com">me@ondrejkutil.com</a>, or open an issue on{' '}
     <a href="https://github.com/OndrejKutil/travel_tracker">GitHub</a>. Issues are public, so leave out anything
-    private.
+    private. Czech and English are both fine.
   </p>
 );
 
-function legal(title: string, notice: string, sections: [title: string, text: ReactNode][], other: ReactNode): Page {
+export function legal(
+  title: string,
+  notice: string,
+  sections: [title: string, text: ReactNode][],
+  other: ReactNode,
+): Page {
   return {
     top: (
       <div className="legal">
@@ -41,8 +46,15 @@ function legal(title: string, notice: string, sections: [title: string, text: Re
 export const privacyPage = () =>
   legal(
     'Privacy',
-    'Travel is a personal student project, free and provided as it is. It has no ads and does not track you.',
+    'Travel is a personal student project, free and provided as it is. It has no ads, no cookies and does not track you. Your trips are stored in Frankfurt, Germany.',
     [
+      [
+        'Who is responsible',
+        <p>
+          Ondřej Kutil, a private person in Czechia, runs this app and is responsible for your data (the “controller” in
+          EU law). Write to <a href="mailto:me@ondrejkutil.com">me@ondrejkutil.com</a> about anything on this page.
+        </p>,
+      ],
       [
         'What is stored',
         <>
@@ -72,10 +84,54 @@ export const privacyPage = () =>
       ],
       [
         'What it is used for',
-        <p>
-          To sign you in and to show you your trips, nothing else. Your data is not sold or used for ads. The only
-          emails are about your account, such as a link to reset the password.
-        </p>,
+        <>
+          <p>
+            To sign you in and to show you your trips, nothing else. Your data is not sold or used for ads, and no
+            decisions about you are made by a computer. The only emails are about your account, such as a link to reset
+            the password.
+          </p>
+          <p>The law (GDPR, Article 6) asks for a reason for each use:</p>
+          <ul>
+            <li>
+              <b>Your account and what you save:</b> needed to give you the app you signed up for, which is a contract
+              between us. Without an email there is no account. Everything else is up to you.
+            </li>
+            <li>
+              <b>Records of sign-ins and requests:</b> a legitimate interest in keeping the app safe and working.
+            </li>
+            <li>
+              <b>People you write about, and visitors who open a shared trip:</b> a legitimate interest in letting users
+              remember and share their trips. Write about others only what they would not mind.
+            </li>
+          </ul>
+        </>,
+      ],
+      [
+        'Where your data is',
+        <>
+          <ul>
+            <li>
+              <b>Your account and trips:</b> a Supabase database in Frankfurt, Germany.
+            </li>
+            <li>
+              <b>The server,</b> for search, weather, holidays and Claude: Render, also in Frankfurt.
+            </li>
+            <li>
+              <b>The page itself,</b> which holds no trips: copies on Render’s servers around the world, so that it
+              opens quickly.
+            </li>
+            <li>
+              <b>The hills on the map:</b> Amazon, in the United States.
+            </li>
+          </ul>
+          <p>
+            Some data can still leave the EU. Supabase’s staff may work from other countries when they fix something.
+            Render is a US company and handles some data there. It takes part in the EU-US Data Privacy Framework, which
+            the EU accepts as safe enough, and its <a href="https://render.com/dpa">agreement</a> falls back on the EU’s
+            standard contract clauses. Open-Meteo has servers in Europe and North America. If you sign in with Google or
+            connect Claude, those companies handle what they receive under their own terms, also in the United States.
+          </p>
+        </>,
       ],
       [
         'Who else receives something',
@@ -157,26 +213,62 @@ export const privacyPage = () =>
         </p>,
       ],
       [
-        'Your data, and deleting it',
+        'How long it is kept',
         <>
+          <p>What you save stays until you delete it or your account.</p>
           <p>
-            You can change everything in the app. To get a copy, open your profile and press Download next to “Your
-            data”: one file with your trips, ideas, plans, home, lists, diary and calendar.
-          </p>
-          <p>
-            When you delete a trip, a part of it or something in the calendar, it disappears from the app but stays in
-            the database, marked as deleted, so that Undo can bring it back. The last earlier version of a diary day is
-            kept the same way. Nothing clears these out by itself.
+            When you delete a trip, a part of it, or something on a list or in the calendar, it disappears from the app
+            but stays in the database for 30 days, marked as deleted, so that it can be brought back. Then it is erased
+            for good, within a day. The last earlier version of a diary day is kept for 30 days too.
           </p>
           <p>
             Deleting your account, at the bottom of your profile, removes all of it from the database at once, with
-            everything you deleted before and all shared links. It cannot be undone. Supabase and Render may keep their
-            own logs or backups for longer.
+            everything you deleted before and all shared links. It cannot be undone. Supabase and Render keep their own
+            technical logs, and any backups, for a time that they set.
           </p>
-          <p>If you cannot get into your account, write to me and ask.</p>
         </>,
       ],
-      ['Changes', <p>When this page changes, so does the date at the top.</p>],
+      [
+        'Your rights',
+        <>
+          <p>You can:</p>
+          <ul>
+            <li>
+              <b>See and take your data:</b> open your profile and press Download next to “Your data”. The file has
+              everything in your account, also what you deleted in the last 30 days. For the records of your sign-ins,
+              write to me.
+            </li>
+            <li>
+              <b>Correct it</b> in the app.
+            </li>
+            <li>
+              <b>Delete it</b> in the app, one thing at a time or the whole account.
+            </li>
+            <li>
+              <b>Object to a use, or ask me to limit it,</b> by writing to me.
+            </li>
+          </ul>
+          <p>
+            If you cannot get into your account, or someone wrote about you here, write to me. I answer within a month,
+            and it is free. I may first check that the data is yours.
+          </p>
+          <p>
+            If you think I handle your data badly, you can complain to the Czech data protection office,{' '}
+            <a href="https://uoou.gov.cz">Úřad pro ochranu osobních údajů</a> (Pplk. Sochora 27, 170 00 Praha 7), or to
+            the one in the EU country where you live.
+          </p>
+        </>,
+      ],
+      [
+        'Age',
+        <p>
+          The app is for people aged 15 or older. If a younger child has an account, write to me and I will delete it.
+        </p>,
+      ],
+      [
+        'Changes',
+        <p>When this page changes, so does the date at the top. The app tells you about important changes.</p>,
+      ],
       ['Contact', <Contact />],
     ],
     <a href="/terms">See also the terms</a>,
@@ -187,7 +279,13 @@ export const termsPage = () =>
     'Terms',
     'Travel is a personal student project, free and provided as it is. Keep a copy of anything you cannot afford to lose.',
     [
-      ['Accepting the terms', <p>By creating an account or using the app you accept these terms.</p>],
+      [
+        'Accepting the terms',
+        <p>
+          These terms are between you and Ondřej Kutil, who runs the app. By creating an account or using the app you
+          accept them. You have to be at least 15 years old.
+        </p>,
+      ],
       [
         'What this app is',
         <p>
@@ -225,17 +323,39 @@ export const termsPage = () =>
         </p>,
       ],
       [
+        'Reporting a shared trip',
+        <>
+          <p>
+            If a shared trip shows something illegal or something private about you, write to{' '}
+            <a href="mailto:me@ondrejkutil.com">me@ondrejkutil.com</a>. Send the link, say what is wrong and why, and
+            leave your name and email so that I can answer.
+          </p>
+          <p>
+            I read every report myself; no program decides. I may turn off the link, remove the content or close the
+            account. I tell you and the owner of the trip what I decided and why, and either of you can write back if
+            you disagree. Nobody checks trips in advance.
+          </p>
+        </>,
+      ],
+      [
         'Ending',
         <p>
           You can delete your account in your profile at any time. I may close an account that breaks these terms or
-          endangers the app or other people.
+          endangers the app or other people. I will tell you why, and unless it is urgent, first give you time to
+          download your data. If the whole app ends, it will say so beforehand for the same reason.
         </p>,
       ],
       [
         'Changes',
         <p>
-          These terms can change, and the date at the top changes with them. If you keep using the app, you accept the
-          new ones.
+          These terms can change, and the date at the top changes with them. The app tells you about important changes
+          at least 14 days before they apply. If you do not agree, you can download your data and delete your account.
+        </p>,
+      ],
+      [
+        'Which law applies',
+        <p>
+          Czech law. If you live elsewhere in the EU, you keep the protection that the law of your country gives you.
         </p>,
       ],
       ['Contact', <Contact />],

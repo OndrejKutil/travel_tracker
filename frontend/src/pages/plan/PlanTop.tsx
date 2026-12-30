@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { ShareButton } from '../../components/ShareButton';
+import { WeatherCredit } from '../../components/WeatherCredit';
 import { server } from '../../lib/api';
 import { daysOff, nice, plural, range } from '../../lib/format';
 import { around, daysOf, exact, missing, nags, placed } from '../../lib/planner/data';
@@ -118,7 +119,11 @@ function UsualWeather({ trip, day }: { trip: Trip; day: string | null }) {
   }, [url]);
   return (
     <span className="muted usual">
-      {usual && `Usually ${usual.low} to ${usual.high} °C, ${usual.dry} dry days in 10`}
+      {usual && (
+        <>
+          Usually {usual.low} to {usual.high} °C, {usual.dry} dry days in 10 <WeatherCredit />
+        </>
+      )}
     </span>
   );
 }

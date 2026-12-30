@@ -36,6 +36,7 @@ services:
       - { type: rewrite, source: /reset, destination: /index.html }
       - { type: rewrite, source: /privacy, destination: /index.html }
       - { type: rewrite, source: /terms, destination: /index.html }
+      - { type: rewrite, source: /sources, destination: /index.html }
       - { type: rewrite, source: /places/*, destination: /index.html }
       - { type: rewrite, source: /calendar/*, destination: /index.html }
       - { type: rewrite, source: /trip/*, destination: /index.html }

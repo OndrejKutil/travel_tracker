@@ -8,8 +8,8 @@ const c = await b.newContext({ viewport: SIZES.d }), p = await c.newPage(); p.se
 p.on('pageerror', e => bad.push(e.stack)); p.on('console', m => m.type() === 'error' && !outside(m) && bad.push(m.text()));
 const at = async (path, h1) => { await p.waitForSelector(`h1:text-is("${h1}")`); assert.equal(new URL(p.url()).pathname, path); assert.equal(await p.title(), h1); };
 
-for (const [path, h1] of [['/privacy', 'Privacy'], ['/terms', 'Terms']]) {
-  await p.goto(B + path); await at(path, h1); assert(await p.isVisible('text=Last updated: 30 December 2026')); assert(await p.isVisible('text=me@ondrejkutil.com'));
+for (const [path, h1] of [['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/sources', 'Sources']]) {
+  await p.goto(B + path); await at(path, h1); assert(await p.isVisible('text=Last updated: 30 December 2026')); if (h1 !== 'Sources') assert(await p.isVisible('text=me@ondrejkutil.com'));
   assert.deepEqual(await p.$$eval('.legal h2', x => x.map(y => parseInt(y.textContent))), Array.from({ length: await p.locator('.legal h2').count() }, (_, i) => i + 1));
   for (const [n, size] of Object.entries(SIZES)) {
     await p.setViewportSize(size); await p.waitForTimeout(200); assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), path + n);
@@ -18,11 +18,12 @@ for (const [path, h1] of [['/privacy', 'Privacy'], ['/terms', 'Terms']]) {
   }
   await p.setViewportSize(SIZES.d);
 }
-ok('both pages open signed out and fit every screen');
+ok('the pages open signed out and fit every screen');
 
 await p.goto(B); await p.click('footer a:text-is("Privacy")'); await at('/privacy', 'Privacy'); await p.click('.other-page a'); await at('/terms', 'Terms'); assert.equal(await p.evaluate(() => scrollY), 0);
 await p.goto(B); for (const [n, size] of Object.entries(SIZES)) { await p.setViewportSize(size); await p.waitForTimeout(200); await p.locator('footer').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: `shots/legal-footer-${n}.png` }); }
-await p.setViewportSize(SIZES.d); await p.click('footer a:text-is("Terms")'); await at('/terms', 'Terms');
+await p.setViewportSize(SIZES.d); await p.click('footer a:text-is("Sources")'); await at('/sources', 'Sources'); assert.equal((await p.request.get(B + await p.getAttribute('.other-page a', 'href'))).status(), 200);
+await p.goto(B); await p.click('footer a:text-is("Terms")'); await at('/terms', 'Terms');
 for (const [n, size] of Object.entries(SIZES)) { await p.setViewportSize(size); await p.goto(`${B}/signup`); await p.waitForSelector('.agree'); assert.deepEqual(await p.$$eval('.agree a', x => x.filter(e => e.offsetHeight < 44).length), 0); await p.waitForTimeout(500); assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))); await p.screenshot({ path: `shots/legal-signup-${n}.png` }); }
 await p.setViewportSize(SIZES.d); await p.click('.agree a:text-is("terms")'); await at('/terms', 'Terms'); await p.goBack(); await p.click('.agree a:text-is("privacy page")'); await at('/privacy', 'Privacy'); ok('linked from the landing page and from creating an account');
 

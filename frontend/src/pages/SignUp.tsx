@@ -131,8 +131,8 @@ export function SignUpPage() {
         </div>
       </form>
       <p className="agree muted">
-        By creating an account, with Google too, you accept the <a href="/terms">terms</a>. The{' '}
-        <a href="/privacy">privacy page</a> says what is stored.
+        By creating an account, with Google too, you confirm that you are 15 or older and accept the{' '}
+        <a href="/terms">terms</a>. The <a href="/privacy">privacy page</a> says what is stored and where.
       </p>
       <p className="other muted">
         Have an account?{' '}

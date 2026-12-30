@@ -38,6 +38,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 17 | Without a connection: the page opens, and lists, plans and the diary can be changed | done |
 | 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | done |
 | 19 | Calendar with holidays and the best dates to go away, by hand or by Claude | done |
+| 20 | EU rules: full privacy page and terms, deleted things erased after 30 days, a complete download, credits | done; open: an agreement with Supabase on the free plan, an email service |
 
 ## Features
 
@@ -62,5 +63,5 @@ Later: photos, backup. Not planned: budget, flight tracking.
 - Anyone can create an account. Email addresses are not confirmed.
 - Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.
 - The calendar starts empty for everyone. Holidays come from Nager.Date (through the server, only those of the whole country), from Claude or by hand. Its changes need a connection.
-- Prices are per person. Deleting marks rows, so it can be undone.
+- Prices are per person. Deleting marks rows, so it can be undone for 30 days; then a nightly job erases them.
 - Dates are as precise as known: a year, a month or a day.
