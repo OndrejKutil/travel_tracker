@@ -13,7 +13,12 @@ const Contact = () => (
   </p>
 );
 
-function legal(title: string, notice: string, sections: [title: string, text: ReactNode][], other: ReactNode): Page {
+export function legal(
+  title: string,
+  notice: string,
+  sections: [title: string, text: ReactNode][],
+  other: ReactNode,
+): Page {
   return {
     top: (
       <div className="legal">

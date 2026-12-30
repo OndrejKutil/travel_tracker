@@ -7,6 +7,7 @@ import { connectClaudePage } from './ConnectClaude';
 import { homePage } from './Home';
 import { ideasPage } from './Ideas';
 import { privacyPage, termsPage } from './Legal';
+import { sourcesPage } from './Sources';
 import { countryPage, regionPage, tripsPage } from './Lists';
 import { placesPage } from './Places';
 import { profilePage } from './Profile';
@@ -63,6 +64,7 @@ const VIEWS = {
   claude: connectClaudePage,
   privacy: privacyPage,
   terms: termsPage,
+  sources: sourcesPage,
   shared: sharedPage,
   missing,
 };
@@ -73,7 +75,7 @@ export type Screen = Page & { key: string };
 export function currentPage(): Screen | null {
   if (state.recovery) return { key: 'password', bare: true, top: <NewPasswordPage /> };
   const { name, id, sub } = state.view;
-  if (state.trips || ['privacy', 'terms', 'shared'].includes(name)) {
+  if (state.trips || ['privacy', 'terms', 'sources', 'shared'].includes(name)) {
     return { key: `${name}/${id ?? ''}/${sub ?? ''}`, ...VIEWS[name]() };
   }
   if (!signedIn()) return null;

@@ -80,7 +80,7 @@ export function route() {
       stops: [],
     };
   } else {
-    const plain = ['trips', 'places', 'ideas', 'profile', 'claude', 'privacy', 'terms'].includes(name)
+    const plain = ['trips', 'places', 'ideas', 'profile', 'claude', 'privacy', 'terms', 'sources'].includes(name)
       ? name
       : HOME.includes(name)
         ? 'home'

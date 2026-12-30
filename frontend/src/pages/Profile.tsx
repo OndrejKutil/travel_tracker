@@ -406,9 +406,7 @@ function Settings() {
       <nav className="legal-links" aria-label="About this app">
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
-        <a href="/licenses.txt" target="_blank">
-          Licences
-        </a>
+        <a href="/sources">Sources</a>
       </nav>
     </div>
   );

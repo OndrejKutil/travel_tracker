@@ -1,7 +1,7 @@
 /* The pages' addresses, like /trips or /trip/12/day/2027-04-18. All of them are answered with the same page, so
    each name here also has to be in render.yaml and in backend/app/main.py. A server test compares the three. */
 const PAGES =
-  'trips places ideas calendar profile claude new new-idea new-day signin signup reset privacy terms trip plan edit country region shared'.split(
+  'trips places ideas calendar profile claude new new-idea new-day signin signup reset privacy terms sources trip plan edit country region shared'.split(
     ' ',
   );
 const known = (path: string) => path === '/' || PAGES.includes(path.split('/')[1]);

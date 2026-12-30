@@ -40,6 +40,7 @@ const TITLES: Record<string, string> = {
   claude: 'Connect Claude',
   privacy: 'Privacy',
   terms: 'Terms',
+  sources: 'Sources',
   missing: 'Nothing here',
   signin: 'Sign in',
   reset: 'Reset your password',

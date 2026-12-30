@@ -7,6 +7,9 @@ DATA
 Map and place search: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Open Database License (ODbL) 1.0. The map comes through OpenFreeMap (https://openfreemap.org) in the
   OpenMapTiles schema (© OpenMapTiles, https://openmaptiles.org, CC BY 4.0), the search through Photon by komoot.
+Czech regions: © OpenStreetMap contributors, ODbL 1.0, from Overture Maps (https://overturemaps.org).
+  Changed: simpler borders and English names. The file, /regions-cz.json, is under the ODbL too.
+Countries: Natural Earth, https://www.naturalearthdata.com, public domain
 Cities: GeoNames, https://www.geonames.org, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
   Changed: only a part of the data, in our own format.
 Weather: Open-Meteo, https://open-meteo.com, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
