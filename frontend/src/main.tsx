@@ -3,6 +3,7 @@ import './style.css';
 import './landing.css';
 import './public.css';
 import './trip.css';
+import './calendar.css';
 import './home.css';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';

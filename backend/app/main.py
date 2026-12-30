@@ -1,4 +1,4 @@
-"""The travel tracker's server: place search, weather, the Claude connector at /mcp, and the page itself if it is built.
+"""The travel tracker's server: place search, weather, public holidays, the Claude connector at /mcp, and the page itself if it is built.
 
 The trips live in Supabase; the page and the connector read and change them there with the user's own token.
 """
@@ -18,7 +18,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import connector, places, weather
+from . import connector, holidays, places, weather
 from .auth import Unreachable, Verifier
 from .limits import BodyLimit, Pace
 from .settings import Settings
@@ -27,8 +27,8 @@ PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 TILES = "https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"  # map and hills
 SAFE = {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
-PAGES = ("trips places ideas profile claude new new-idea new-day signin signup reset privacy terms "   # and in frontend/src/lib/address.ts
-         "places/* trip/* plan/* edit/* country/* region/* shared/* oauth/consent").split()             # and in render.yaml
+PAGES = ("trips places ideas calendar profile claude new new-idea new-day signin signup reset privacy terms "   # and in frontend/src/lib/address.ts
+         "places/* calendar/* trip/* plan/* edit/* country/* region/* shared/* oauth/consent").split()             # and in render.yaml
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
 
@@ -114,6 +114,7 @@ def build(settings: Settings, page: Path = PAGE) -> FastAPI:
 
     app.include_router(places.router, dependencies=[Depends(Pace(240))])   # a search asks with every few letters
     app.include_router(weather.router, dependencies=[Depends(Pace(60))])
+    app.include_router(holidays.router, dependencies=[Depends(Pace(20))])
 
     if (page / "index.html").exists():
         config = json.dumps({"supabaseUrl": settings.supabase_url, "supabaseKey": settings.supabase_key, "apiUrl": ""}).replace("<", "\\u003c")

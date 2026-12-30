@@ -52,6 +52,7 @@ export function route() {
   state.draft = null;
   const trip = state.trips?.find(t => t.id === +id);
   if (name === 'shared') state.view = { name, id };
+  else if (name === 'calendar') state.view = { name, id, sub };
   else if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
   else if (name === 'country' && visitedEver(id)) state.view = { name, id };
   else if (name === 'trip' && trip) state.view = { name, id: trip.id, sub: trip.idea ? undefined : sub, arg };
@@ -91,6 +92,11 @@ export function route() {
   }
   if (state.draft) state.draft = left.take('draft') ?? state.draft;
   state.form = state.draft ?? (state.view.name === 'edit' ? state.form : null);
+  if (state.draft && state.dates) {
+    [state.draft.start, state.draft.end] = state.dates;
+    state.draft.dirty = true;
+    state.dates = null;
+  }
   if (state.draft && state.waiting) {
     state.draft.stops.push(...state.waiting);
     state.draft.dirty = true;

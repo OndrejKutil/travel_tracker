@@ -8,6 +8,7 @@ const NAV: [href: string, text: string][] = [
   ['/trips', 'Trips'],
   ['/places', 'Places'],
   ['/ideas', 'Ideas'],
+  ['/calendar', 'Calendar'],
 ];
 const TAB: Partial<Record<string, string>> = {
   home: '/',
@@ -16,6 +17,7 @@ const TAB: Partial<Record<string, string>> = {
   country: '/places',
   region: '/places',
   ideas: '/ideas',
+  calendar: '/calendar',
   profile: '',
   claude: '',
   privacy: '',

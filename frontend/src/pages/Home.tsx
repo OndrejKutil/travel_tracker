@@ -3,6 +3,8 @@ import { NoIdeas } from '../components/IdeaList';
 import { IdeaRows } from '../components/IdeaRows';
 import { ScopePicker, YearPicker } from '../components/Pickers';
 import { TripRows } from '../components/TripRows';
+import { BestStrip } from '../components/BestStrip';
+import { holidaysIn, nextDates, sum } from '../lib/best';
 import { range } from '../lib/format';
 import { countdown, nextTrip } from '../lib/next';
 import { state } from '../lib/state';
@@ -23,6 +25,38 @@ const Next = ({ trip }: { trip: Trip }) => (
   </section>
 );
 
+/** The next good dates to go away, or the way to find some. */
+function Best() {
+  const d = nextDates();
+  if (!d)
+    return (
+      <section>
+        <div className="row">
+          <h2>Best dates</h2>
+          <a className="link" href="/calendar">
+            Open the calendar
+          </a>
+        </div>
+        <p className="muted">Join days off with holidays and weekends, and see when to go.</p>
+      </section>
+    );
+  const holidays = holidaysIn(d);
+  return (
+    <section className="next">
+      <p className="muted">Next best dates</p>
+      <h2>
+        <a href={`/calendar/${d.id}`}>{range(d.start, d.end, d.start.slice(0, 4) === d.end.slice(0, 4))}</a>
+      </h2>
+      <p>
+        <span className="soon">{countdown(d)}</span>
+        <span className="muted">{sum(d)}</span>
+      </p>
+      <BestStrip dates={d} />
+      {(holidays || d.note) && <p className="muted">{holidays || d.note}</p>}
+    </section>
+  );
+}
+
 function Trips() {
   const next = state.year ? undefined : nextTrip();
   const all = shown();
@@ -30,6 +64,7 @@ function Trips() {
   return (
     <>
       {next && <Next trip={next} />}
+      {!state.year && nextDates() && <Best />}
       <section>
         <div className="row">
           <h2>Trips</h2>
@@ -87,7 +122,12 @@ const welcome = (): Page => ({
       <p className="muted">You can also press a country on the map.</p>
     </div>
   ),
-  body: <Ideas />,
+  body: (
+    <>
+      <Ideas />
+      <Best />
+    </>
+  ),
 });
 
 export function homePage(): Page {
@@ -108,6 +148,7 @@ export function homePage(): Page {
       <>
         <Trips />
         <Ideas />
+        {!nextDates() && <Best />}
       </>
     ),
   };

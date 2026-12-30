@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Page } from './types';
 
-const UPDATED = '28 December 2026';
+const UPDATED = '30 December 2026';
 
 const Contact = () => (
   <p>
@@ -60,6 +60,10 @@ export const privacyPage = () =>
               Lists and the diary too.
             </li>
             <li>
+              <b>Your calendar:</b> public holidays, the best dates to go away with their days off and notes, and the
+              country whose holidays you use.
+            </li>
+            <li>
               <b>Your home,</b> if you mark it on the map.
             </li>
           </ul>
@@ -100,10 +104,14 @@ export const privacyPage = () =>
             <li>
               <b>OpenStreetMap</b> gives the height of a peak. The server asks only for that peak.
             </li>
+            <li>
+              <b>Nager.Date</b> gives the public holidays when you press the button that loads them. The server asks it
+              with the country and the year.
+            </li>
           </ul>
           <p>
-            Your browser asks the map services and Photon directly, so they also see your IP address. Open-Meteo and
-            OpenStreetMap are asked by the server and do not learn who you are.
+            Your browser asks the map services and Photon directly, so they also see your IP address. Open-Meteo,
+            OpenStreetMap and Nager.Date are asked by the server and do not learn who you are.
           </p>
         </>,
       ],
@@ -111,9 +119,9 @@ export const privacyPage = () =>
         'Claude and other connected apps',
         <p>
           Nothing goes to Claude unless you connect it yourself. Then it can read, add, change and delete your trips,
-          plans, lists and diary, and what it reads goes to Anthropic, the company behind it. It cannot delete your
-          account or make a public link. To stop, remove the connector in Claude. The same goes for any other app you
-          allow.
+          plans, lists, diary and calendar, and what it reads goes to Anthropic, the company behind it. It cannot delete
+          your account or make a public link. To stop, remove the connector in Claude. The same goes for any other app
+          you allow.
         </p>,
       ],
       [
@@ -134,10 +142,10 @@ export const privacyPage = () =>
         'What stays in your browser',
         <p>
           This app sets no cookies and has no analytics. The browser's storage holds what keeps you signed in, a copy of
-          your trips, plans, lists, diary and home so that they open quickly and without a connection, changes that are
-          not saved yet, the page itself, which maps app you use, and whether you last looked at trips abroad or at
-          home. The iPhone app gives its widgets and reminders a copy of your next trips, which stays on the phone.
-          Signing out removes everything about your trips, so sign out on a computer that others use.
+          your trips, plans, lists, diary, calendar and home so that they open quickly and without a connection, changes
+          that are not saved yet, the page itself, which maps app you use, and whether you last looked at trips abroad
+          or at home. The iPhone app gives its widgets and reminders a copy of your next trips, which stays on the
+          phone. Signing out removes everything about your trips, so sign out on a computer that others use.
         </p>,
       ],
       [
@@ -153,12 +161,12 @@ export const privacyPage = () =>
         <>
           <p>
             You can change everything in the app. To get a copy, open your profile and press Download next to “Your
-            data”: one file with your trips, ideas, plans, home, lists and diary.
+            data”: one file with your trips, ideas, plans, home, lists, diary and calendar.
           </p>
           <p>
-            When you delete a trip or a part of it, it disappears from the app but stays in the database, marked as
-            deleted, so that Undo can bring it back. The last earlier version of a diary day is kept the same way.
-            Nothing clears these out by itself.
+            When you delete a trip, a part of it or something in the calendar, it disappears from the app but stays in
+            the database, marked as deleted, so that Undo can bring it back. The last earlier version of a diary day is
+            kept the same way. Nothing clears these out by itself.
           </p>
           <p>
             Deleting your account, at the bottom of your profile, removes all of it from the database at once, with

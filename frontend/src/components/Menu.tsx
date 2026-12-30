@@ -36,6 +36,14 @@ export function Menu({ face, items, className, label }: Props) {
   }
   function arrows(e: KeyboardEvent) {
     const all = [...list.current!.querySelectorAll('button')];
+    // A letter goes to the next choice that starts with it, for the long lists.
+    if (/^\p{L}$/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const at = all.indexOf(document.activeElement as HTMLButtonElement) + 1;
+      const hit = [...all.slice(at), ...all.slice(0, at)].find(b =>
+        b.textContent!.toLowerCase().startsWith(e.key.toLowerCase()),
+      );
+      return hit?.focus();
+    }
     const to = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key];
     if (!to) return;
     e.preventDefault();

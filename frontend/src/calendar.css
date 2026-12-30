@@ -1,0 +1,105 @@
+/* The calendar with the best dates. A ring is a holiday, filled green a day off, the band all the days of the dates. */
+#top:has(> .best-page) { max-width: 1440px; padding-top: 0; padding-bottom: 0; }
+.best-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.best-title h1 { font-size: 2.25rem; }
+.best-title > div { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.best-title button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.best-title button:hover { background: var(--raise); }
+.best-side > * + * { margin-top: 14px; }
+.best-side form { gap: 16px; }
+.best-side .lead { font-size: 1.0625rem; }
+.best-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: .9rem; }
+.best-legend li { display: flex; align-items: center; gap: 8px; }
+.best-legend li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; }
+.best-legend .holiday::before { border: 2px solid var(--ink); }
+.best-legend .off::before { background: var(--wish); }
+.best-legend .best::before { border-radius: 5px; background: var(--wish-tint); }
+.best-legend .taken::before { width: 7px; height: 7px; background: var(--been); }
+.best-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.best-actions { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.best-side small { display: block; color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+
+.best-strip { display: flex; width: max-content; max-width: 100%; margin-top: 8px; border-radius: 9px; background: var(--wish-tint); color: var(--wish); font-size: .8125rem; font-weight: 600; }
+.best-strip > span { display: grid; place-items: center; flex: 0 1 28px; min-width: 0; width: 28px; height: 28px; border-radius: 8px; }
+.best-strip .off { background: var(--wish); color: var(--on-blue); }
+.best-strip .holiday { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+
+.best-list li { border-top: 1px solid var(--line); }
+.best-list li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; padding: 11px 14px 12px; border-radius: 12px; text-align: left; }
+.best-list li > button > :not(b, .soon) { grid-column: 1 / 3; }
+.best-list li > button > .best-strip + small { margin-top: 8px; }
+.best-list li > button:hover, .best-list [aria-pressed=true] { background: var(--raise); }
+.best-list b { font-size: 1.0625rem; font-weight: 600; }
+.best-list .soon { font-size: .95rem; font-weight: 600; }
+.best-list .best-actions { padding: 0 14px 6px; }
+.best-now, .best-country { padding: 18px 20px; border-radius: 18px; background: var(--raise); }
+.best-now h2 { font-size: 1.5rem; }
+.best-country .has-menu > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1.375rem; text-align: left; }
+.best-country .btn { display: flex; margin-top: 10px; }
+.best-holidays li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.best-holidays b { font-weight: 600; }
+.best-find h2 { font-size: 1.25rem; }
+.best-find .said { margin: 10px 0 4px; padding: 14px 20px; border-radius: 20px 20px 20px 6px; background: var(--tint); font-size: 1.0625rem; }
+
+.best-year { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 308px), 1fr)); gap: 36px 48px; min-width: 0; }
+.best-year h2 { margin-bottom: 6px; font-size: 1.125rem; font-weight: 600; }
+.best-year .muted { margin-top: 6px; font-size: .9rem; }
+.best-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 5px; }
+.best-grid i { height: 26px; font-style: normal; font-size: .85rem; text-align: center; color: var(--muted); }
+.best-grid button { position: relative; height: 44px; font-variant-numeric: tabular-nums; }
+.best-grid button > span { display: grid; place-items: center; position: relative; width: 36px; height: 36px; margin: auto; border-radius: 50%; }
+.best-grid .weekend { color: var(--muted); }
+@media (hover: hover) { .best-grid button:hover > span { background: var(--tint); } }
+.best-grid [aria-current] > span { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.best-grid .best { color: var(--wish); font-weight: 600; }
+/* The band is drawn around the circles: its ends share their middle, so the gap is the same all the way round. */
+.best-grid .best::before { content: ""; position: absolute; inset: 0 -1px 0 0; border: 0 solid var(--wish); background: var(--wish-tint); }
+.best-grid .best.first::before { left: calc(50% - 22px); border-radius: 22px 0 0 22px; }
+.best-grid .best.last::before { right: calc(50% - 22px); border-radius: 0 22px 22px 0; }
+.best-grid .best.first.last::before { border-radius: 22px; }
+.best-grid .picked::before { border-block-width: 2px; }
+.best-grid .picked.first::before { border-left-width: 2px; }
+.best-grid .picked.last::before { border-right-width: 2px; }
+.best-grid .holiday { color: var(--ink); font-weight: 700; }
+.best-grid .holiday > span { box-shadow: inset 0 0 0 2px var(--ink); }
+.best-grid .off > span, .best-grid .off:hover > span { background: var(--wish); color: var(--on-blue); font-weight: 700; }
+.best-grid button:focus-visible { outline: 0; }
+.best-grid button:focus-visible > span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
+.best-grid .taken::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--been); }
+.best-grid .off.taken::after { background: var(--on-blue); }
+
+.best-card { position: fixed; z-index: 5; right: 32px; bottom: 28px; width: 360px; max-width: calc(100vw - 32px); padding: 16px 20px 10px; border: 1px solid var(--edge); border-radius: 18px; background: var(--raise); box-shadow: 0 16px 48px rgb(0 0 0 / .45); }
+.best-card:focus { outline: 0; }
+.best-card > div { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 6px; }
+
+@media (min-width: 1000px) {
+  .best-page { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .best-side { position: sticky; top: var(--bar); max-height: calc(100vh - var(--bar)); max-height: calc(100dvh - var(--bar)); margin-left: -6px; padding: 28px 6px 32px; overflow-y: auto; scrollbar-width: thin; }
+  .best-year { padding: 24px 0 60px; }
+  .best-row { display: none; }
+}
+@media (max-width: 999px) {
+  .best-side { padding: 12px 0; }
+  .best-side > * + * { margin-top: 8px; }
+  .best-list { display: none; }
+  .best-title h1 { font-size: 1.8rem; }
+  .best-year { padding: 18px 0 110px; }
+  .best-chips { display: flex; gap: 8px; margin: 0 -20px 6px; padding: 4px 20px; overflow-x: auto; scrollbar-width: none; }
+  .best-chips .chip { flex: none; }
+  .best-row b { margin-right: 8px; font-weight: 600; }
+  /* The buttons stay in reach under the months. */
+  .stays .best-bar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  .stays .best-bar .btn:first-child { flex: 1; }
+  .stays form { gap: 10px; margin-top: 8px; }
+  .stays .best-now { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 12px; padding: 10px 16px 12px; }
+  .stays .best-now h2 { font-size: 1.25rem; }
+  .stays .best-strip { grid-column: 1 / 3; }
+  .best-card { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto; }
+  body:has(.stays) #toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+/* What was chosen stays in sight, where there is room for the months under it. */
+@media (max-width: 999px) and (min-height: 640px) {
+  .best-side.stays { position: sticky; z-index: 3; top: var(--bar); margin-inline: -20px; padding-inline: 20px; border-bottom: 1px solid var(--line); background: var(--bg); }
+}
+/* Four pages fit beside the logo here; the calendar opens from the map's page. */
+@media (max-width: 860px) { #head nav a[href="/calendar"] { display: none; } }

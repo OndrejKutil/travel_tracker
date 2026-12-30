@@ -14,7 +14,7 @@ import pytest
 from starlette.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import ask as asking, auth, connector as travel, limits, main, places  # noqa: E402
+from app import ask as asking, auth, connector as travel, holidays, limits, main, places  # noqa: E402
 from app.settings import Settings  # noqa: E402
 from mcp.client import Client  # noqa: E402
 
@@ -114,10 +114,10 @@ async def test_errors_say_what_happened():
 async def test_only_reading_is_marked_read_only():
     async with Client(travel.build_server("https://x", "k", token_for_tests="t")) as client:
         tools = (await client.list_tools()).tools
-    assert {t.name for t in tools if t.annotations.read_only_hint} == {"get_travels", "get_plan"}
+    assert {t.name for t in tools if t.annotations.read_only_hint} == {"get_travels", "get_plan", "get_calendar"}
     assert {t.name for t in tools if t.annotations.destructive_hint} == {
         "update_trip", "update_stop", "delete", "save_plan_items", "arrange_day", "save_stay", "save_transport", "delete_from_plan",
-        "update_list_item", "write_diary"}
+        "update_list_item", "write_diary", "save_holidays", "save_best_dates", "delete_from_calendar"}
 
 
 async def test_planning_sends_only_what_was_given():
@@ -265,6 +265,35 @@ async def test_a_wrong_trip_is_not_a_lost_connection():
     assert data == {"saved": "2027-04-18", "replaced": "before"}
     _, _, sent = await call("update_list_item", {"id": 4, "undo": True})
     assert sent == [("travel_list_set_deleted", {"p_ids": [4], "p_deleted": False})]
+
+
+async def test_best_dates_and_holidays():
+    _, data, sent = await call("save_best_dates", {"dates": [{"start": "2027-09-25", "end": "2027-09-28"}, {"id": 4, "days_off": [], "note": "Sea"}]}, answer=4)
+    assert sent == [("travel_dates_save", {"p_id": None, "p": {"start": "2027-09-25", "end": "2027-09-28"}}),
+                    ("travel_dates_save", {"p_id": 4, "p": {"note": "Sea", "off": []}})] and data == {"ids": [4, 4]}
+    for wrong in ({"start": "2027-09-25"}, {"id": 4}, {"start": "2027-09", "end": "2027-10"}):
+        err, _, sent = await call("save_best_dates", {"dates": [wrong]}, answer=1)
+        assert err and sent == []
+    _, _, sent = await call("save_holidays", {"holidays": [{"day": "2027-09-28", "name": "Statehood Day"}]})
+    assert sent == [("travel_holidays_save", {"p_days": [{"day": "2027-09-28", "name": "Statehood Day"}]})]
+    _, _, sent = await call("delete_from_calendar", {"best_dates_ids": [4], "holidays": ["2027-09-28"], "undo": True})
+    assert sent == [("travel_dates_set_deleted", {"p_ids": [4], "p_deleted": False}), ("travel_holidays_set_deleted", {"p_days": ["2027-09-28"], "p_deleted": False})]
+    err, _, sent = await call("delete_from_calendar", {})
+    assert err and sent == []
+
+
+def test_holidays_are_those_of_the_whole_country(monkeypatch):
+    signed(monkeypatch)
+    day = {"date": "2027-01-01", "name": "New Year", "global": True, "types": ["Public"]}
+    asked, answer = [], [day, {**day, "name": "Restoration Day"}, {**day, "date": "2027-01-06", "global": False}, {**day, "date": "2027-02-01", "types": ["Bank"]}]
+    monkeypatch.setattr(holidays, "ask", lambda url: asked.append(url) or answer)
+    with TestClient(main.build(ENV), headers={"Authorization": "Bearer t"}) as client:
+        assert client.get("/api/holidays?country=CZ&year=2027").json() == [{"day": "2027-01-01", "name": "New Year, Restoration Day"}]
+        assert asked == ["https://date.nager.at/api/v3/PublicHolidays/2027/CZ"]
+        assert client.get("/api/holidays?country=../x&year=2027").status_code == 422
+        answer = None
+        assert client.get("/api/holidays?country=CZ&year=2027").json() is None
+        assert client.get("/api/holidays?country=CZ&year=2027", headers={"Authorization": ""}).status_code == 401
 
 
 def test_folding():

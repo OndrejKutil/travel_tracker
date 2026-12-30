@@ -25,6 +25,7 @@ services:
       - { type: rewrite, source: /trips, destination: /index.html }
       - { type: rewrite, source: /places, destination: /index.html }
       - { type: rewrite, source: /ideas, destination: /index.html }
+      - { type: rewrite, source: /calendar, destination: /index.html }
       - { type: rewrite, source: /profile, destination: /index.html }
       - { type: rewrite, source: /claude, destination: /index.html }
       - { type: rewrite, source: /new, destination: /index.html }
@@ -36,6 +37,7 @@ services:
       - { type: rewrite, source: /privacy, destination: /index.html }
       - { type: rewrite, source: /terms, destination: /index.html }
       - { type: rewrite, source: /places/*, destination: /index.html }
+      - { type: rewrite, source: /calendar/*, destination: /index.html }
       - { type: rewrite, source: /trip/*, destination: /index.html }
       - { type: rewrite, source: /plan/*, destination: /index.html }
       - { type: rewrite, source: /edit/*, destination: /index.html }
