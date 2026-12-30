@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WeatherCredit } from '../../components/WeatherCredit';
 import { weather, weatherPath, type Weather } from '../../lib/weather';
 import type { Trip } from '../../lib/types';
 
@@ -20,7 +21,8 @@ export function WeatherLine({ trip, index }: { trip: Trip; index: number }) {
   return (
     <p className="muted" hidden={!w}>
       {w &&
-        `${w.low} to ${w.high} °C, ${w.days > 1 ? 'mostly ' : ''}${w.sky}${w.days > 1 ? `, ${w.wet ? `wet on ${w.wet} of ${w.days} days` : 'dry'}` : ''}`}
+        `${w.low} to ${w.high} °C, ${w.days > 1 ? 'mostly ' : ''}${w.sky}${w.days > 1 ? `, ${w.wet ? `wet on ${w.wet} of ${w.days} days` : 'dry'}` : ''}`}{' '}
+      <WeatherCredit />
     </p>
   );
 }

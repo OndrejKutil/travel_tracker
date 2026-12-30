@@ -380,7 +380,7 @@ function Settings() {
               Connect<span className="sr-only"> Claude</span>
             </a>
           </Row>
-          <Row icon="download" name="Your data" value="Every trip, plan and note in one file">
+          <Row icon="download" name="Your data" value="Everything in your account, in one file">
             <button
               type="button"
               className="link"
@@ -406,6 +406,9 @@ function Settings() {
       <nav className="legal-links" aria-label="About this app">
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
+        <a href="/licenses.txt" target="_blank">
+          Licences
+        </a>
       </nav>
     </div>
   );

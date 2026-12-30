@@ -25,3 +25,7 @@ Tests, rules and how the code is laid out: [CLAUDE.md](CLAUDE.md). What is comin
 ## Thanks to
 
 City names from [GeoNames](https://www.geonames.org) (CC BY 4.0). Map data and place search from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) through OpenFreeMap, OpenMapTiles, Photon and Nominatim. Hills from Mapzen on AWS Open Data. Weather from [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Public holidays from [Nager.Date](https://date.nager.at). Font: Figtree (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Fonts, icons, libraries and map data keep their own: see [licenses.txt](frontend/public/licenses.txt).

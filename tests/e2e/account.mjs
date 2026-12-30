@@ -238,6 +238,7 @@ const SIZES = { d: { viewport: { width: 1360, height: 850 } }, m: { viewport: { 
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('.setting button:has-text("Download")')]);
   const data = JSON.parse(readFileSync(await file.path(), 'utf8'));
   assert(JSON.stringify(data).includes('Lisbon and Sintra'), Object.keys(data).join());
+  assert(data.account.user.email.includes('@') && data.account.profile.currency === 'EUR' && data.links && data.deleted.trips);
   await p.click('.setting:has(b:text-is("Password")) button');
   await p.fill('#newpass', 'demo');
   await p.click('text=Save new password');

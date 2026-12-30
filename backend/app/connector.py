@@ -52,7 +52,7 @@ and trip ideas for later. They see the same data on a map on their own page.
 - Say what you will add or change before doing it, unless the user already spelled it out.
   Deleting trips and places can be undone with restore, parts of a plan with
   delete_from_plan(undo=true), things on a list with update_list_item(undo=true), and best
-  dates and holidays with delete_from_calendar(undo=true).
+  dates and holidays with delete_from_calendar(undo=true). After 30 days it is gone for good.
 """
 
 Date = Annotated[str, Field(pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$", description="YYYY, YYYY-MM or YYYY-MM-DD")]

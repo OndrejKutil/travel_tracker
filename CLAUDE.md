@@ -7,7 +7,8 @@ Page in `frontend/` (React, TypeScript, Vite), server in `backend/` (FastAPI, al
 - **This repo is public.** Never commit real trips, names, addresses or secret keys. The public Supabase address and publishable key are only in `render.yaml`. Tests use the made-up trips in `tests/sample.json`.
 - The database is reached only through `public.travel_*` functions, which run with the caller's rights. A new table needs row-level security, no rights for `anon`, and a case in `tests/db.test.mjs` showing another account cannot reach it.
 - A change to the database is a new migration file. Never edit one that is applied.
-- Deleting marks rows (`deleted_at`) and the page offers Undo.
+- Deleting marks rows (`deleted_at`) and the page offers Undo. A nightly job erases them after 30 days (`travel.erase_deleted`): a new table with `deleted_at` goes there and in `travel_deleted`.
+- `pages/Legal.tsx` is a promise. A change to what is stored, for how long, or who gets it goes there too. The owner's name and email are there on purpose; new map, weather or code sources go in `public/licenses.txt`.
 - The browser asks only for map tiles and Photon's place search, which refuses our hosting. Every other map or weather service goes through the server, which asks one at a time.
 
 ## Design ("Dusk")

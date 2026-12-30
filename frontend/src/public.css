@@ -54,7 +54,7 @@
 .legal li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 5px; height: 5px; border-radius: 50%; background: var(--edge); }
 .legal b { font-weight: 600; }
 .legal .other-page { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); }
-.legal a, .agree a, .shared-end a { display: inline-block; padding: 12px 0; margin: -12px 0; }   /* 44px for a finger, without spreading the lines */
+.legal a, .agree a, .shared-end a, .credit { display: inline-block; padding: 12px 0; margin: -12px 0; }   /* 44px for a finger, without spreading the lines */
 .agree { margin-top: 16px; font-size: .95rem; }
 .legal-links { display: flex; gap: 24px; margin-top: 36px; border-top: 1px solid var(--line); padding-top: 8px; }
 .legal-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--muted); }
