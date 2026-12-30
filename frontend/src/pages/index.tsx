@@ -2,6 +2,7 @@
 import { load, render } from '../lib/app';
 import { signedIn } from '../lib/api';
 import { state } from '../lib/state';
+import { calendarPage } from './Calendar';
 import { connectClaudePage } from './ConnectClaude';
 import { homePage } from './Home';
 import { ideasPage } from './Ideas';
@@ -53,6 +54,7 @@ const VIEWS = {
   trips: tripsPage,
   places: placesPage,
   ideas: ideasPage,
+  calendar: calendarPage,
   country: countryPage,
   region: regionPage,
   trip: () => (state.trips!.some(t => t.id === state.view.id) ? tripPage() : missing()),

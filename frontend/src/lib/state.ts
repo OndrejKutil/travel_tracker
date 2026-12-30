@@ -1,12 +1,13 @@
 /* What the page knows. Read it in components, change it in lib/, then call update(). */
 import { storage } from './storage';
-import type { Draft, Home, Place, Profile, Stop, Trip } from './types';
+import type { Calendar, Draft, Home, Place, Profile, Stop, Trip } from './types';
 
 export type ViewName =
   | 'home'
   | 'trips'
   | 'places'
   | 'ideas'
+  | 'calendar'
   | 'country'
   | 'region'
   | 'trip'
@@ -28,6 +29,7 @@ export interface View {
 export const state = {
   trips: null as Trip[] | null,
   home: null as Home | null,
+  calendar: { country: null, holidays: [], dates: [] } as Calendar,
   profile: { name: '', currency: 'CZK' } as Profile,
   /** Set when the database could not be reached; `at` is when the shown copy was saved. */
   stale: null as { at?: number; why: string; offline?: boolean } | null,
@@ -40,6 +42,8 @@ export const state = {
   form: null as Draft | null,
   /** Places chosen on another screen, added to the form that opens next. */
   waiting: null as Stop[] | null,
+  /** Dates chosen in the calendar, for the trip form that opens next. */
+  dates: null as [start: string, end: string] | null,
   /** What is selected on the map. */
   spot: null as Place | null,
   countries: {} as Record<string, string>,

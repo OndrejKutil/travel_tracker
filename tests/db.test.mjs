@@ -33,7 +33,7 @@ assert.equal((await me('travel_lists')).length, 1); assert.equal((await me('trav
 const { rows } = await db.query(`select proname from pg_proc where pronamespace = 'public'::regnamespace and proname like 'travel%' order by 1`);
 for (const { proname } of rows) assert.equal((await db.query(`select has_function_privilege('anon', oid, 'execute') x from pg_proc where proname = $1`, [proname])).rows[0].x, proname === 'travel_shared', proname);
 await no(nobody('travel_data'), /permission denied/); ok(`without signing in only the shared link works (${rows.length} functions)`);
-for (const [who, role] of [['anon', 'anon'], ['a user', 'authenticated']]) for (const t of ['trips', 'stops', 'home', 'plan_items', 'stays', 'transport', 'profiles', 'list_items', 'diary', 'shares'])
+for (const [who, role] of [['anon', 'anon'], ['a user', 'authenticated']]) for (const t of ['trips', 'stops', 'home', 'plan_items', 'stays', 'transport', 'profiles', 'list_items', 'diary', 'shares', 'holidays', 'free_dates'])
   await no(db.transaction(async tx => { await tx.exec(`set local role ${role}`); await tx.query(role === 'anon' ? `select * from travel.${t}` : `truncate travel.${t}`); }), /permission denied/, who);
 assert.equal((await db.query(`select count(*)::int n from pg_class where relnamespace = 'travel'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows[0].n, 0); ok('every table is locked');
 
@@ -88,8 +88,27 @@ await me('travel_save_trip', { p_id: trip, p: { name: 'Alps', known: [...known, 
 
 await no(me('travel_add_stops', { p_trip: trip, p_stops: Array(1001).fill({ country: 'SI' }) }), /too many/); assert.deepEqual(await ids(), known);
 await no(me('travel_update_trip', { p_id: trip, p: { cost: '1e100' } })); await no(me('travel_update_trip', { p_id: trip, p: { cost: 'NaN' } }));
-for (const t of ['trips', 'stops', 'plan_items', 'stays', 'transport', 'list_items', 'diary']) assert.equal((await db.query(`select count(*)::int n from pg_trigger where tgrelid = 'travel.${t}'::regclass and tgname = 'not_too_many'`)).rows[0].n, 1, t); ok('one account cannot fill the database');
+for (const t of ['trips', 'stops', 'plan_items', 'stays', 'transport', 'list_items', 'diary', 'holidays', 'free_dates']) assert.equal((await db.query(`select count(*)::int n from pg_trigger where tgrelid = 'travel.${t}'::regclass and tgname = 'not_too_many'`)).rows[0].n, 1, t); ok('one account cannot fill the database');
 await no(me('travel_share', { p_trip: trip, p_on: true }, { client_id: 'claude' }), /Only you/); ok('an assistant cannot make a public link');
+
+{ // the calendar: 25 September 2027 is a Saturday, 28 a Tuesday
+  const cal = () => me('travel_calendar'), dates = async () => (await cal()).dates;
+  assert.deepEqual(await cal(), { country: 'CZ', holidays: [], dates: [] });
+  await me('travel_holidays_save', { p_days: [{ day: '2027-09-28', name: 'Statehood' }, { day: '2027-09-28', name: 'Statehood' }, { day: '2027-01-01', name: 'New Year' }] });
+  const id = await me('travel_dates_save', { p_id: null, p: { start: '2027-09-25', end: '2027-09-28', note: ' Sea ' } });
+  assert.deepEqual(await dates(), [{ id, start: '2027-09-25', end: '2027-09-28', off: ['2027-09-27'], note: 'Sea' }]);
+  await me('travel_holidays_set_deleted', { p_days: ['2027-09-28'], p_deleted: true }); assert.deepEqual((await dates())[0].off, ['2027-09-27', '2027-09-28'], 'counted from the holidays there are now');
+  await me('travel_holidays_save', { p_days: [{ day: '2027-09-28', name: 'Back' }] }); assert.deepEqual((await cal()).holidays, [{ day: '2027-01-01', name: 'New Year' }, { day: '2027-09-28', name: 'Back' }]);
+  await me('travel_dates_save', { p_id: id, p: { off: [] } }); await me('travel_dates_save', { p_id: id, p: { note: 'Hills' } }); assert.deepEqual((await dates())[0], { id, start: '2027-09-25', end: '2027-09-28', off: [], note: 'Hills' });
+  await me('travel_dates_save', { p_id: id, p: { end: '2027-09-29' } }); assert.deepEqual((await dates())[0].off, ['2027-09-27', '2027-09-29']);
+  await no(me('travel_dates_save', { p_id: id, p: { off: ['2027-10-10'] } }), /one of the dates/); await no(me('travel_dates_save', { p_id: null, p: { start: '2027-09-25', end: '2027-09-20' } })); await no(me('travel_dates_save', { p_id: null, p: { start: '2027-01-01', end: '2027-12-31' } }));
+  await no(them('travel_dates_save', { p_id: id, p: { note: 'x' } }), /no best dates/); await them('travel_dates_set_deleted', { p_ids: [id], p_deleted: true }); await them('travel_holidays_set_deleted', { p_days: ['2027-09-28'], p_deleted: true });
+  await them('travel_holidays_save', { p_days: [{ day: '2027-09-28', name: 'Theirs' }] }); await them('travel_set_country', { p_country: 'de' });
+  assert.deepEqual(await them('travel_calendar'), { country: 'DE', holidays: [{ day: '2027-09-28', name: 'Theirs' }], dates: [] });
+  assert.equal((await cal()).holidays[1].name, 'Back'); assert.equal((await dates()).length, 1); assert.equal((await cal()).country, 'CZ');
+  await me('travel_dates_set_deleted', { p_ids: [id], p_deleted: true }); assert.deepEqual(await dates(), []); await me('travel_dates_set_deleted', { p_ids: [id], p_deleted: false }); assert.equal((await dates()).length, 1);
+  await no(me('travel_set_country', { p_country: 'Czechia' })); ok('the calendar: holidays, days off, and nobody else reaches it');
+}
 
 await me('travel_set_profile', { p: { name: 'Eva', currency: 'EUR' } }); await me('travel_set_profile', { p: { name: 'Eva N' } }); assert.deepEqual(await me('travel_profile'), { name: 'Eva N', currency: 'EUR' });
 assert.deepEqual(await them('travel_profile'), { name: '', currency: 'CZK' }); await no(me('travel_set_profile', { p: { currency: 'euro' } }));

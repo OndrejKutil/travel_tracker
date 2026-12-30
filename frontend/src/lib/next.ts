@@ -3,11 +3,12 @@ import { addDays, plural, today } from './format';
 import { ahead, real } from './trips';
 import type { Trip } from './types';
 
+type Dates = Pick<Trip, 'start' | 'end'>;
 const exact = (d: string | null) => d?.length === 10;
-const lastDay = (t: Trip) => (exact(t.end) ? t.end! : t.start!);
+const lastDay = (t: Dates) => (exact(t.end) ? t.end! : t.start!);
 const between = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-export const isOn = (t: Trip) => exact(t.start) && t.start! <= today() && lastDay(t) >= today();
+export const isOn = (t: Dates) => exact(t.start) && t.start! <= today() && lastDay(t) >= today();
 /** "May" comes after the exact days in it, which are known. */
 const order = (t: Trip) => t.start!.padEnd(10, '~');
 export const planned = () =>
@@ -21,7 +22,7 @@ export const nextTrip = (): Trip | undefined =>
     .sort((a, b) => b.start!.localeCompare(a.start!))[0] || planned()[0];
 
 /** "Day 3 of 6", "Tomorrow" or "In 12 days". Nothing when only the month or year is known. */
-export function countdown(t: Trip) {
+export function countdown(t: Dates) {
   if (!exact(t.start)) return '';
   const now = today();
   if (isOn(t)) {

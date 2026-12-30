@@ -8,7 +8,7 @@ One place to remember trips, plan the next one day by day, and decide where to g
 page (React, static files)  ── trips, with the user's token ──▶ Supabase (Postgres, row-level security, sign-in)
    │                                                                ▲
    ├── peaks, rivers, sights ──▶ Photon (OpenStreetMap)
-   └── cities, weather ──▶ server (FastAPI) ── connector ──────────┘ ◀── Claude (OAuth through Supabase)
+   └── cities, weather, holidays ──▶ server (FastAPI) ── connector ──────────┘ ◀── Claude (OAuth through Supabase)
 ```
 
 - **Page:** `travel.ondrejkutil.com`. Static, so it opens at once even when the server sleeps.
@@ -37,6 +37,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 16 | Open a place or a route in Google Maps, Apple Maps or Mapy.com | done |
 | 17 | Without a connection: the page opens, and lists, plans and the diary can be changed | done |
 | 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | done |
+| 19 | Calendar with holidays and the best dates to go away, by hand or by Claude | done |
 
 ## Features
 
@@ -50,6 +51,8 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 7. Offline: changes wait on the device and are sent in order. New trips and changes to a trip's own form need a connection.
 8. Open in maps, with a choice of app each time or always the same one
 
+9. Best dates: holidays loaded for the country, dates with their days off, the next ones on the first page
+
 Later: photos, backup. Not planned: budget, flight tracking.
 
 ## Decided
@@ -58,5 +61,6 @@ Later: photos, backup. Not planned: budget, flight tracking.
 - Offline is a service worker (`frontend/sw.js`) for the page's files and a queue (`planner/outbox.ts`) for changes. No offline map tiles.
 - Anyone can create an account. Email addresses are not confirmed.
 - Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.
+- The calendar starts empty for everyone. Holidays come from Nager.Date (through the server, only those of the whole country), from Claude or by hand. Its changes need a connection.
 - Prices are per person. Deleting marks rows, so it can be undone.
 - Dates are as precise as known: a year, a month or a day.

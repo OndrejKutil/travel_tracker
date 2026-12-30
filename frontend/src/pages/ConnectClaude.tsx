@@ -92,8 +92,8 @@ export function connectClaudePage(): Page {
         <section>
           <h2>What Claude can do</h2>
           <p>
-            It sees and changes the trips, plans, lists and diary of your account only. Trips and places it deletes can
-            be brought back. It can't change your password or delete your account.
+            It sees and changes the trips, plans, lists, diary and calendar of your account only. Trips and places it
+            deletes can be brought back. It can't change your password or delete your account.
           </p>
           <p>
             To disconnect, open <Out href="https://claude.ai/customize/connectors/yours">your connectors</Out>, then the

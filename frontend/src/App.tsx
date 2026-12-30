@@ -35,6 +35,7 @@ const TITLES: Record<string, string> = {
   trips: 'Trips',
   places: 'Places',
   ideas: 'Ideas',
+  calendar: 'Best dates',
   profile: 'Profile',
   claude: 'Connect Claude',
   privacy: 'Privacy',

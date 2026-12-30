@@ -5,6 +5,7 @@ Remember every trip on a map, plan the next one day by day, and decide where to 
 - **Map and trips:** countries, cities, peaks and everything else you have been to, abroad and at home
 - **Planner:** days with drag and drop, stays to compare, transport, what is still missing
 - **Ideas:** places you want to go, turned into a plan with one button
+- **Best dates:** a calendar of holidays and days off, to see when a few days off make a long trip
 - **Claude:** a connector that reads your trips and fills in plans when you ask
 
 React and TypeScript on the page, FastAPI on the server, Postgres with row-level security on Supabase.
@@ -23,4 +24,4 @@ Tests, rules and how the code is laid out: [CLAUDE.md](CLAUDE.md). What is comin
 
 ## Thanks to
 
-City names from [GeoNames](https://www.geonames.org) (CC BY 4.0). Map data and place search from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) through OpenFreeMap, OpenMapTiles, Photon and Nominatim. Hills from Mapzen on AWS Open Data. Weather from [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Font: Figtree (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
+City names from [GeoNames](https://www.geonames.org) (CC BY 4.0). Map data and place search from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) through OpenFreeMap, OpenMapTiles, Photon and Nominatim. Hills from Mapzen on AWS Open Data. Weather from [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Public holidays from [Nager.Date](https://date.nager.at). Font: Figtree (OFL). Icons: [Lucide](https://lucide.dev) (ISC).

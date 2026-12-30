@@ -43,10 +43,16 @@ and trip ideas for later. They see the same data on a map on their own page.
 - Give planned things coordinates when you know them, so they show on the map. Never invent
   booking codes, prices or times.
 - Lists are to-dos and packing for a trip. The user's own packing list has no trip.
+- The calendar holds the user's public holidays and their best dates to go away: a few days off
+  joined with holidays and weekends into a long stretch. Before suggesting any, call get_calendar,
+  look at the trips in get_travels, and ask how many days off they have left if you do not know.
+  If the year has no holidays yet, save those of their `country` first, only ones you are sure of
+  for that year. Best dates should give many days for few days off and not clash with a trip.
 - The diary is the user's own words: save what they tell you, do not make things up.
 - Say what you will add or change before doing it, unless the user already spelled it out.
   Deleting trips and places can be undone with restore, parts of a plan with
-  delete_from_plan(undo=true) and things on a list with update_list_item(undo=true).
+  delete_from_plan(undo=true), things on a list with update_list_item(undo=true), and best
+  dates and holidays with delete_from_calendar(undo=true).
 """
 
 Date = Annotated[str, Field(pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$", description="YYYY, YYYY-MM or YYYY-MM-DD")]
@@ -101,6 +107,21 @@ class PlanItem(BaseModel):
     notes: Notes | None = None
     with_people: bool | None = Field(None, description="Something with other people")
     physical: bool | None = Field(None, description="Something physical: a hike, a run, climbing")
+
+
+class Holiday(BaseModel):
+    day: Day
+    name: Name
+
+
+class BestDates(BaseModel):
+    """Leave `id` out to add. With an id, only the fields you give change."""
+    id: int | None = None
+    start: Day | None = Field(None, description="First free day, also a weekend or a holiday. Required when adding")
+    end: Day | None = Field(None, description="Last free day. Required when adding")
+    days_off: Annotated[list[Day], Field(max_length=100)] | None = Field(
+        None, description="Days to take off work. Leave out for every working day among the dates")
+    note: Annotated[str, Field(max_length=500)] | None = Field(None, description="Why these are good, in a few words")
 
 
 READS = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
@@ -342,6 +363,49 @@ def build_server(supabase_url: str, anon_key: str, *, transport: httpx.AsyncBase
         get_plan first and keep what should stay. `replaced` is the text that was there, to undo it."""
         before = await rpc("travel_diary_save", p_trip=trip_id, p_day=day, p_text=text)
         return {"saved": day, "replaced": before}
+
+    # ---------- the calendar ----------
+
+    @server.tool(annotations=READS)
+    async def get_calendar() -> dict:
+        """The user's country, public holidays, and best dates to go away with the days off (`off`) each needs."""
+        return await rpc("travel_calendar")
+
+    @server.tool(annotations=CHANGES)
+    async def save_holidays(holidays: Annotated[list[Holiday], Field(min_length=1, max_length=100)]) -> dict:
+        """Add public holidays to the calendar. A day that has one already gets the new name."""
+        await rpc("travel_holidays_save", p_days=[h.model_dump() for h in holidays])
+        return {"saved": len(holidays)}
+
+    @server.tool(annotations=CHANGES)
+    async def save_best_dates(dates: Annotated[list[BestDates], Field(min_length=1, max_length=30)]) -> dict:
+        """Add or change the best dates to go away. Without `days_off`, weekends and saved holidays are not counted as days off."""
+        if any(d.id is None and not (d.start and d.end) for d in dates):
+            raise ToolError("New dates need a start and an end.")
+        if any(d.id is not None and d.model_dump(exclude_none=True).keys() == {"id"} for d in dates):
+            raise ToolError("Nothing to change was given.")
+        ids = []
+        for d in dates:
+            fields = d.model_dump(exclude_none=True, exclude={"id", "days_off"})
+            if d.days_off is not None:
+                fields["off"] = d.days_off
+            try:
+                ids.append(await rpc("travel_dates_save", p_id=d.id, p=fields))
+            except ToolError as exc:
+                raise ToolError(f"{exc} Saved before that: {ids or 'nothing'}.") from exc
+        return {"ids": ids}
+
+    @server.tool(annotations=CHANGES)
+    async def delete_from_calendar(best_dates_ids: Ids = [], holidays: Annotated[list[Day], Field(max_length=100)] = [],
+                                   undo: bool = False) -> dict:
+        """Remove best dates by id, or holidays by day. Only when the user asks. undo=true brings them back."""
+        if not best_dates_ids and not holidays:
+            raise ToolError("Give the ids of best dates or the days of holidays.")
+        if best_dates_ids:
+            await rpc("travel_dates_set_deleted", p_ids=best_dates_ids, p_deleted=not undo)
+        if holidays:
+            await rpc("travel_holidays_set_deleted", p_days=holidays, p_deleted=not undo)
+        return {"restored" if undo else "deleted": {"best_dates": best_dates_ids, "holidays": holidays}}
 
     async def _set_deleted(trips: list[int], stops: list[int], deleted: bool) -> dict:
         if not trips and not stops:

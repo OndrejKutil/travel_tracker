@@ -155,6 +155,25 @@ export interface Profile {
   currency: string;
 }
 
+export interface Holiday {
+  day: string;
+  name: string;
+}
+/** Good dates to go away: all the free days from start to end, and those that have to be taken off work. */
+export interface BestDates {
+  id: number;
+  start: string;
+  end: string;
+  off: string[];
+  note: string;
+}
+export interface Calendar {
+  /** Whose holidays: the chosen country, or the one of the home. */
+  country: string | null;
+  holidays: Holiday[];
+  dates: BestDates[];
+}
+
 /** An answer of the place search, or a spot selected on the map. */
 export interface Place {
   city: string | null;

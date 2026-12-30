@@ -9,7 +9,7 @@ p.on('pageerror', e => bad.push(e.stack)); p.on('console', m => m.type() === 'er
 const at = async (path, h1) => { await p.waitForSelector(`h1:text-is("${h1}")`); assert.equal(new URL(p.url()).pathname, path); assert.equal(await p.title(), h1); };
 
 for (const [path, h1] of [['/privacy', 'Privacy'], ['/terms', 'Terms']]) {
-  await p.goto(B + path); await at(path, h1); assert(await p.isVisible('text=Last updated: 28 December 2026')); assert(await p.isVisible('text=me@ondrejkutil.com'));
+  await p.goto(B + path); await at(path, h1); assert(await p.isVisible('text=Last updated: 30 December 2026')); assert(await p.isVisible('text=me@ondrejkutil.com'));
   assert.deepEqual(await p.$$eval('.legal h2', x => x.map(y => parseInt(y.textContent))), Array.from({ length: await p.locator('.legal h2').count() }, (_, i) => i + 1));
   for (const [n, size] of Object.entries(SIZES)) {
     await p.setViewportSize(size); await p.waitForTimeout(200); assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), path + n);

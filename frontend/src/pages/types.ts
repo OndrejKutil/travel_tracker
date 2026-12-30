@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 /** What a screen puts above the map, whether it has a map, and what goes below. */
 export interface Page {
+  /** Stays the same when only a part of the screen changes with the address. */
+  key?: string;
   top: ReactNode;
   body?: ReactNode;
   map?: boolean;

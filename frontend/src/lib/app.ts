@@ -17,7 +17,8 @@ import { update } from './store';
 import { toast } from './toast';
 import { plural } from './format';
 import { yearsOf } from './trips';
-import type { DiaryDay, Home, ListItem, PlanRow, Profile, Trip } from './types';
+import { calendarTurn } from './best';
+import type { Calendar, DiaryDay, Home, ListItem, PlanRow, Profile, Trip } from './types';
 
 interface Copy {
   at?: number;
@@ -27,6 +28,7 @@ interface Copy {
   lists?: ListItem[];
   diary?: DiaryDay[];
   profile?: Profile;
+  calendar?: Calendar;
 }
 export const savedCopy = () => storage.get<Copy>('travel.copy');
 export const keep = (part: Partial<Copy>) => storage.set('travel.copy', { ...savedCopy(), ...part });
@@ -35,6 +37,7 @@ function takeCopy(copy: Copy) {
   state.trips = copy.trips;
   state.home = copy.home || null;
   state.profile = copy.profile || state.profile;
+  state.calendar = copy.calendar || state.calendar;
   loadPlans(copy.plans);
   loadLists(copy.lists);
   loadDiary(copy.diary);
@@ -104,13 +107,15 @@ export async function load(show = true, polite = false, again = 0): Promise<void
     if (waited) tell(waited);
     if (old()) return;
     sent = sends();
-    const [trips, home, plans, lists, diary, profile] = await Promise.all([
+    const turn = calendarTurn();
+    const [trips, home, plans, lists, diary, profile, fresh] = await Promise.all([
       rpc<Trip[]>('travel_data'),
       rpc<Home | null>('travel_home'),
       rpc<PlanRow[]>('travel_plans'),
       rpc<ListItem[]>('travel_lists'),
       rpc<DiaryDay[]>('travel_diary'),
       rpc<Profile>('travel_profile'),
+      rpc<Calendar>('travel_calendar'),
     ]);
     if (old()) return;
     // Something was saved while this was on its way: it may not be in the answer.
@@ -127,11 +132,13 @@ export async function load(show = true, polite = false, again = 0): Promise<void
       }
       return;
     }
-    Object.assign(state, { trips, home, profile, stale: null });
+    // Changed while this was on its way: what is here is newer.
+    const calendar = turn === calendarTurn() ? fresh : state.calendar;
+    Object.assign(state, { trips, home, profile, calendar, stale: null });
     loadPlans(plans);
     loadLists(lists);
     loadDiary(diary);
-    storage.set('travel.copy', { at: Date.now(), trips, home, plans, lists, diary, profile });
+    storage.set('travel.copy', { at: Date.now(), trips, home, plans, lists, diary, profile, calendar });
     if (!woken) wake();
     woken = true;
   } catch (e) {
@@ -174,6 +181,7 @@ export function signOut(expired = false) {
   Object.assign(state, {
     ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },
     profile: { name: '', currency: 'CZK' },
+    calendar: { country: null, holidays: [], dates: [] },
   });
   // Whoever reads a shared trip stays there when another tab signs out.
   if (!expired && state.view.name !== 'shared') {

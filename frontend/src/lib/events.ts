@@ -59,7 +59,8 @@ export function listen() {
       /^\/(trip|country|region)\//.test(from) &&
       (popped ? !/^\/(trip|edit|plan)\//.test(at) : !/^\/(trip|country|region|edit|plan)\//.test(at));
     if (back && views[at] && !document.getElementById('stage')!.hidden) map.look(views[at]!);
-    scrollTo(0, back ? scrolls[at] || 0 : 0);
+    // The calendar goes to the right month by itself.
+    if (state.view.name !== 'calendar') scrollTo(0, back ? scrolls[at] || 0 : 0);
     if (state.view.name === 'edit' && state.view.id == null && matchMedia('(pointer: fine)').matches)
       document.getElementById('place')?.focus({ preventScroll: true });
     else if (at.startsWith('/plan/') && document.querySelector('.start .pick'))
