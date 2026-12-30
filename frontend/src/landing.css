@@ -8,7 +8,6 @@
 .bare #head .in { padding: 0 4px; }
 .bare #top, .bare #body { padding: 0; }
 .bare { --side: max(40px, 3.5vw, calc((100vw - 1720px) / 2)); }
-.bare #head { padding-inline: var(--side); }
 
 /* The whole window, however tall: what follows is for those who scroll. */
 .hero { position: relative; height: max(560px, 100vh); height: max(560px, 100svh); overflow: hidden; }
@@ -75,6 +74,7 @@
 
 @media (max-width: 999px) {
   .bare { --side: 40px; }
+  .bare #head { padding-inline: var(--side); }
   .ask { inset: calc(var(--bar) + 24px) var(--side) 24px; translate: none; width: auto; display: flex; flex-direction: column; }
   .ask h1 { font-size: clamp(2.5rem, 11.8vw, 4.5rem); }
   .ask .btn { width: 100%; max-width: 420px; margin-top: auto; }
