@@ -3,9 +3,22 @@ import { groups, rollups, sum } from 'd3-array';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { MapsButton } from '../../components/MapsPanel';
+import { downloadCalendar } from '../../lib/ics';
 import { forRide, forStay } from '../../lib/maps';
 import { brief, daysFrom, addDays, money, range } from '../../lib/format';
-import { beds, choose, letters, nights, planOf, riding, setStatus, stayNights } from '../../lib/planner/data';
+import {
+  arrival,
+  arrivalDay,
+  beds,
+  choose,
+  exact,
+  letters,
+  nights,
+  planOf,
+  riding,
+  setStatus,
+  stayNights,
+} from '../../lib/planner/data';
 import { href, refresh, ui } from '../../lib/planner/screen';
 import type { Stay, Transport, Trip } from '../../lib/types';
 import { WAY } from './ways';
@@ -129,8 +142,8 @@ const STATUS: Record<Transport['status'], [string, boolean?]> = {
 function RideTicket({ trip: t, ride: x }: { trip: Trip; ride: Transport }) {
   const times =
     x.leaves_at && x.arrives_at
-      ? `${x.leaves_at} to ${x.arrives_at}${x.arrives_on! > x.leaves_on ? ' the next day' : ''}`
-      : x.leaves_at;
+      ? `${x.leaves_at} to ${x.arrives_at}${arrivalDay(x)}`
+      : [x.leaves_at, arrival(x)].filter(Boolean).join(', ');
   return (
     <Ticket
       id={`transport:${x.id}`}
@@ -303,6 +316,19 @@ export function Bookings({ trip: t }: { trip: Trip }) {
       </section>
       {sums.length > 0 && (
         <p className="total">{`Stays and transport so far: ${sums.map(([c, n]) => money(n, c)).join(' and ')} per person`}</p>
+      )}
+      {exact(t.start) && (
+        <section>
+          <h2>In your calendar</h2>
+          <p className="muted">
+            A file with the trip, its transport and where you sleep, for Google, Apple or Outlook. Booking codes stay
+            out. What you change here later does not get there by itself.
+          </p>
+          <button type="button" className="pill" style={{ marginTop: 14 }} onClick={() => downloadCalendar(t)}>
+            <Icon name="calendar" />
+            Add to calendar
+          </button>
+        </section>
       )}
     </>
   );

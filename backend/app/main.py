@@ -27,7 +27,7 @@ PAGE = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 TILES = "https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/"  # map and hills
 SAFE = {"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"}
-PAGES = ("trips places ideas calendar profile claude new new-idea new-day signin signup reset privacy terms sources "   # and in frontend/src/lib/address.ts
+PAGES = ("trips places ideas calendar profile claude new new-idea new-day new-countries signin signup reset privacy terms sources "   # and in frontend/src/lib/address.ts
          "places/* calendar/* trip/* plan/* edit/* country/* region/* shared/* oauth/consent").split()             # and in render.yaml
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")

@@ -161,8 +161,8 @@ export const privacyPage = () =>
               <b>OpenStreetMap</b> gives the height of a peak. The server asks only for that peak.
             </li>
             <li>
-              <b>Nager.Date</b> gives the public holidays when you press the button that loads them. The server asks it
-              with the country and the year.
+              <b>Nager.Date</b> gives the public holidays when you press the button that loads them, and when a plan
+              counts the days off work. The server asks it with the country of your calendar and the year.
             </li>
           </ul>
           <p>
@@ -199,9 +199,9 @@ export const privacyPage = () =>
         <p>
           This app sets no cookies and has no analytics. The browser's storage holds what keeps you signed in, a copy of
           your trips, plans, lists, diary, calendar and home so that they open quickly and without a connection, changes
-          that are not saved yet, the page itself, which maps app you use, and whether you last looked at trips abroad
-          or at home. The iPhone app gives its widgets and reminders a copy of your next trips, which stays on the
-          phone. Signing out removes everything about your trips, so sign out on a computer that others use.
+          and trip forms that are not saved yet, the page itself, which maps app you use, and whether you last looked at
+          trips abroad or at home. The iPhone app gives its widgets and reminders a copy of your next trips, which stays
+          on the phone. Signing out removes everything about your trips, so sign out on a computer that others use.
         </p>,
       ],
       [

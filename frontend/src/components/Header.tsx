@@ -16,6 +16,7 @@ const TAB: Partial<Record<string, string>> = {
   places: '/places',
   country: '/places',
   region: '/places',
+  countries: '/places',
   ideas: '/ideas',
   calendar: '/calendar',
   profile: '',

@@ -1,7 +1,7 @@
 /* The plans of the trips: days, stays and transport, and the changes to them. */
 import { keep, load } from '../app';
 import { HttpError } from '../api';
-import { addDays, daysFrom, km, nice, range, today } from '../format';
+import { addDays, brief, daysFrom, km, nice, range, today } from '../format';
 import { elevationOf } from '../spot';
 import { state } from '../state';
 import { update } from '../store';
@@ -62,6 +62,15 @@ export const beds = (t: Trip, night: string) => planOf(t).stays.filter(s => s.st
 export const options = (t: Trip, night: string) => planOf(t).stays.some(s => s.status === 'option' && covers(s, night));
 export const riding = (t: Trip, night: string) =>
   planOf(t).transport.find(x => x.arrives_on! > x.leaves_on && x.leaves_on <= night && night < x.arrives_on!);
+/** The day it arrives in words, when that is another one: ' the next day' or ' on Tue 21'. */
+export const arrivalDay = (x: Pick<Transport, 'leaves_on' | 'arrives_on'>) =>
+  !x.arrives_on || x.arrives_on === x.leaves_on
+    ? ''
+    : x.arrives_on === addDays(x.leaves_on, 1)
+      ? ' the next day'
+      : ` on ${brief(x.arrives_on)}`;
+export const arrival = (x: Pick<Transport, 'leaves_on' | 'arrives_on' | 'arrives_at'>) =>
+  x.arrives_at || arrivalDay(x) ? `arrives${x.arrives_at ? ` ${x.arrives_at}` : ''}${arrivalDay(x)}` : '';
 export const nights = (t: Trip) => daysOf(t).slice(0, -1);
 export const missing = (t: Trip) => nights(t).filter(n => !beds(t, n).length && !riding(t, n));
 /** Whether to point out nights without a bed: only once one place to sleep was added. */

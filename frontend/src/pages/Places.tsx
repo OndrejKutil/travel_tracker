@@ -143,7 +143,12 @@ export function placesPage(): Page {
       tab === 'regions' ? (
         <Regions />
       ) : tab === 'countries' ? (
-        <Countries />
+        <>
+          <Countries />
+          <a className="link" href="/new-countries">
+            Tick more countries
+          </a>
+        </>
       ) : tab ? (
         <OfKind key={tab} kind={tab as Kind} />
       ) : (

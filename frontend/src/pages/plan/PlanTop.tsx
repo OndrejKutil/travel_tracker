@@ -3,11 +3,11 @@ import { Icon } from '../../components/Icon';
 import { ShareButton } from '../../components/ShareButton';
 import { WeatherCredit } from '../../components/WeatherCredit';
 import { server } from '../../lib/api';
-import { daysOff, nice, plural, range } from '../../lib/format';
+import { useDaysOff } from '../../lib/daysOff';
+import { nice, plural, range } from '../../lib/format';
 import { around, daysOf, exact, missing, nags, placed } from '../../lib/planner/data';
 import { href, type Sub } from '../../lib/planner/screen';
 import { running, thisDay } from '../../lib/planner/today';
-import { state } from '../../lib/state';
 import type { Trip } from '../../lib/types';
 
 interface Tab {
@@ -20,7 +20,7 @@ interface Tab {
 
 export function PlanTop({ trip: t, sub, day }: { trip: Trip; sub: Sub; day: string | null }) {
   const days = daysOf(t);
-  const off = state.home?.country === 'CZ' && days.length ? daysOff(days) : 0;
+  const off = useDaysOff(days);
   const lack = missing(t);
   const nag = nags(t) && lack.length;
   const going = running(t);
@@ -43,7 +43,7 @@ export function PlanTop({ trip: t, sub, day }: { trip: Trip; sub: Sub; day: stri
     : [
         range(t.start, t.end),
         days.length && plural(days.length, 'day'),
-        off && `${plural(off, 'day')} off work`,
+        !!off && `${plural(off, 'day')} off work`,
         t.people?.length && `with ${t.people.join(', ')}`,
       ];
   return (

@@ -40,27 +40,6 @@ export const daysFrom = (a: string, b: string) => {
   return out;
 };
 
-/** Working days among them, without weekends and Czech public holidays. */
-export function daysOff(list: string[]) {
-  const fixed = ['01-01', '05-01', '05-08', '07-05', '07-06', '09-28', '10-28', '11-17', '12-24', '12-25', '12-26'];
-  const easter = (y: number) => {
-    const a = y % 19;
-    const b = Math.floor(y / 100);
-    const c = y % 100;
-    const d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-    const e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - (c % 4)) % 7;
-    const f = d + e - 7 * Math.floor((a + 11 * d + 22 * e) / 451) + 114;
-    return `${y}-${String(Math.floor(f / 31)).padStart(2, '0')}-${String((f % 31) + 1).padStart(2, '0')}`;
-  };
-  return list.filter(d => {
-    const weekday = new Date(d).getUTCDay();
-    const sunday = easter(+d.slice(0, 4));
-    return (
-      weekday && weekday < 6 && !fixed.includes(d.slice(5)) && d !== addDays(sunday, -2) && d !== addDays(sunday, 1)
-    );
-  }).length;
-}
-
 /** '9', '930', '9.30' and '09:30' as '09:30'. Nothing typed is null, nonsense is undefined. */
 export function clock(text: string): string | null | undefined {
   const s = text.trim();

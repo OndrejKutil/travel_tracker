@@ -39,6 +39,7 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 | 18 | iPhone app installed by SideStore: widgets, reminders, Face ID | done |
 | 19 | Calendar with holidays and the best dates to go away, by hand or by Claude | done |
 | 20 | EU rules: full privacy page and terms, deleted things erased after 30 days, a complete download, credits | done; open: an agreement with Supabase on the free plan, an email service |
+| 21 | Everyday comforts: search in the trips, unfinished trip forms kept, countries ticked at once, a calendar file, the day transport arrives | done |
 
 ## Features
 
@@ -52,7 +53,10 @@ page (React, static files)  ── trips, with the user's token ──▶ Supaba
 7. Offline: changes wait on the device and are sent in order. New trips and changes to a trip's own form need a connection.
 8. Open in maps, with a choice of app each time or always the same one
 
-9. Best dates: holidays loaded for the country, dates with their days off, the next ones on the first page
+9. Search: every trip and idea by place, person, note, plan or diary, on the Trips page
+10. Quick start: ticked countries become trips without a date
+11. A calendar file of a trip, with its transport and stays and without booking codes
+12. Best dates: holidays loaded for the country, dates with their days off, the next ones on the first page
 
 Later: photos, backup. Not planned: budget, flight tracking.
 
@@ -63,5 +67,8 @@ Later: photos, backup. Not planned: budget, flight tracking.
 - Anyone can create an account. Email addresses are not confirmed.
 - Emails are Supabase's own for now: a few an hour, only to the owner's team. The designed one waits in `supabase/templates/`, as it needs an own mail server.
 - The calendar starts empty for everyone. Holidays come from Nager.Date (through the server, only those of the whole country), from Claude or by hand. Its changes need a connection.
+- A trip form is kept in the browser while it is typed in, until it is saved or given up. The forms of a stay and of transport are not.
+- Days off work follow the holidays of the calendar's country. Czech ones are known to the page, others come from Nager.Date through the server.
+- The calendar file has times without a time zone, as the plan does not know them. It is a copy: later changes need a new file.
 - Prices are per person. Deleting marks rows, so it can be undone for 30 days; then a nightly job erases them.
 - Dates are as precise as known: a year, a month or a day.

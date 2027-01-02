@@ -5,11 +5,12 @@ import { ScopePicker, YearPicker } from '../components/Pickers';
 import { TripRows } from '../components/TripRows';
 import { BestStrip } from '../components/BestStrip';
 import { holidaysIn, nextDates, sum } from '../lib/best';
-import { range } from '../lib/format';
+import { range, uniq } from '../lib/format';
 import { countdown, nextTrip } from '../lib/next';
 import { state } from '../lib/state';
-import { homeTitle, listing, ideas, real, shown } from '../lib/trips';
+import { homeTitle, listing, ideas, real, shown, stopName } from '../lib/trips';
 import type { Trip } from '../lib/types';
+import { keptForms } from '../lib/unfinished';
 import type { Page } from './types';
 
 const Next = ({ trip }: { trip: Trip }) => (
@@ -107,6 +108,20 @@ function Ideas() {
   );
 }
 
+/** Trip forms that were left when the page closed. */
+const Unfinished = () =>
+  keptForms()
+    .filter(([address]) => !address.startsWith('/edit/') || state.trips!.some(t => address === `/edit/${t.id}`))
+    .map(([address, draft]) => (
+      <section key={address} className="next">
+        <p className="muted">{draft.idea ? 'Unfinished idea' : 'Unfinished trip'}</p>
+        <h2>
+          <a href={address}>{draft.name || uniq(draft.stops.map(stopName)).join(', ') || 'Without a name yet'}</a>
+        </h2>
+        <p className="muted">You left before saving it. Press to go on.</p>
+      </section>
+    ));
+
 const welcome = (): Page => ({
   map: true,
   stage: 'after',
@@ -119,11 +134,17 @@ const welcome = (): Page => ({
       <a className="btn" href="/new">
         Add your first trip
       </a>
+      <p>
+        <a className="link" href="/new-countries">
+          Tick the countries you have been to
+        </a>
+      </p>
       <p className="muted">You can also press a country on the map.</p>
     </div>
   ),
   body: (
     <>
+      <Unfinished />
       <Ideas />
       <Best />
     </>
@@ -146,6 +167,7 @@ export function homePage(): Page {
     ),
     body: (
       <>
+        <Unfinished />
         <Trips />
         <Ideas />
         {!nextDates() && <Best />}

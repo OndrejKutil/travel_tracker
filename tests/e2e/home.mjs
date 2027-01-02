@@ -56,7 +56,7 @@ const p = await open({ viewport: { width: 1536, height: 730 } });
   ok('the next trip counts the days, and then says which day it is');
   await go(p, '/trips');
   assert.equal(await p.textContent('.year h2 >> nth=0'), 'Planned');
-  assert.deepEqual(await p.$$eval('.year:first-child .what a', l => l.map(a => a.textContent)), ['Bratislava', 'Naples and Amalfi'], 'the soonest first');
+  assert.deepEqual(await p.$$eval('.lookup + .year .what a', l => l.map(a => a.textContent)), ['Bratislava', 'Naples and Amalfi'], 'the soonest first');
   const years = (await p.$$eval('.year h2', l => l.map(h => h.textContent))).slice(1);
   assert.deepEqual(years, [...years].sort((x, y) => +(y === 'No date' ? 0 : y) - +(x === 'No date' ? 0 : x))); ok('trips by year, the planned ones first');
 }

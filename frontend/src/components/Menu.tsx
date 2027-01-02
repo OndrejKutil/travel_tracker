@@ -1,6 +1,6 @@
 /* A button that opens a list of choices. */
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { CURRENCIES } from '../lib/trips';
+import { CURRENCIES, MORE_CURRENCIES } from '../lib/trips';
 import { Icon } from './Icon';
 
 export interface Choice {
@@ -97,11 +97,20 @@ interface CurrencyProps {
   onPick: (currency: string) => void;
 }
 
+const currencyNames = new Intl.DisplayNames('en-GB', { type: 'currency' });
+
 export function CurrencyMenu({ value, current = value, className = 'pill', onPick }: CurrencyProps) {
+  const choice = (c: string): Choice => ({
+    label: `${c}, ${currencyNames.of(c)}`,
+    current: c === current,
+    pick: () => onPick(c),
+  });
+  // Claude may have saved one that is not in the list.
+  const other = CURRENCIES.includes(current) || MORE_CURRENCIES.includes(current) ? [] : [current];
   return (
     <Menu
       face={<span>{value}</span>}
-      items={CURRENCIES.map(c => ({ label: c, current: c === current, pick: () => onPick(c) }))}
+      items={[...[...other, ...CURRENCIES].map(choice), '-', ...MORE_CURRENCIES.map(choice)]}
       className={className}
       label={value === current ? 'Currency' : `${value} currency`}
     />

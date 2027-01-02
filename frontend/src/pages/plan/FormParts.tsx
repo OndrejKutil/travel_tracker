@@ -60,6 +60,7 @@ export function TimeField({ form, id, field, label }: { form: PlanForm; id: stri
           form.dirty = true;
           e.target.removeAttribute('aria-invalid');
           values(form)[field] = clock(e.target.value);
+          update(); // the day something arrives follows from the times
         }}
         onBlur={e => {
           const v = values(form)[field] as string | null | undefined;

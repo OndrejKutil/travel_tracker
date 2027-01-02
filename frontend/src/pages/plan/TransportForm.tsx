@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Chips } from '../../components/Chips';
 import { DateField } from '../../components/DateField';
-import { formChanged, type PlanForm } from '../../lib/planner/forms';
+import { addDays } from '../../lib/format';
+import { formChanged, usualArrival, type PlanForm } from '../../lib/planner/forms';
 import { update } from '../../lib/store';
 import { PlanFormFrame, PriceField, SpotField, TextField, TimeField } from './FormParts';
 import { WAY } from './ways';
@@ -12,6 +13,7 @@ const BAGS = ['Small bag', 'Hand luggage', 'Checked bag'].map(b => [b, b] as con
 export function TransportForm({ form }: { form: Extract<PlanForm, { type: 'transport' }> }) {
   const { v, t } = form;
   const [more, setMore] = useState(() => !!(v.seat || v.terminal || v.code || v.link || v.notes));
+  const arrives = form.own ?? usualArrival(v);
   const touched = () => {
     form.dirty = true;
     update();
@@ -35,7 +37,7 @@ export function TransportForm({ form }: { form: Extract<PlanForm, { type: 'trans
         <SpotField form={form} id="to" label="To" hint="City or airport" />
       </div>
       <DateField
-        label="Day"
+        label="Day it leaves"
         exact
         single
         empty="Pick the day"
@@ -43,14 +45,31 @@ export function TransportForm({ form }: { form: Extract<PlanForm, { type: 'trans
         end={null}
         within={{ start: t.start, end: t.end }}
         onChange={a => {
+          // A picked day of arrival stays as many days later.
+          if (form.own && v.leaves_on && a)
+            form.own = addDays(form.own, Math.round((Date.parse(a) - Date.parse(v.leaves_on)) / 864e5));
           v.leaves_on = a;
-          form.dirty = true;
+          touched();
         }}
       />
       <div className="pair even">
         <TimeField form={form} id="leaves" field="leaves_at" label="Leaves" />
         <TimeField form={form} id="arrives" field="arrives_at" label="Arrives, local time" />
       </div>
+      <DateField
+        key={`${v.leaves_on} ${arrives}`}
+        label="Day it arrives"
+        exact
+        single
+        empty="The same day"
+        start={arrives}
+        end={null}
+        within={{ start: v.leaves_on || t.start, end: v.leaves_on || t.end }}
+        onChange={a => {
+          form.own = a;
+          form.dirty = true;
+        }}
+      />
       <div className="pair even">
         <PriceField form={form} />
         <TextField form={form} id="number" field="number" label={WAY[v.way][1]} />

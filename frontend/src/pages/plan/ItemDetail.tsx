@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MapsButton } from '../../components/MapsPanel';
 import { NativeChange } from '../../components/NativeChange';
 import { PlaceSearch } from '../../components/PlaceSearch';
 import { clock } from '../../lib/format';
 import { forItem } from '../../lib/maps';
 import { around, arrange, byTime, entries, flush, patch, placed, remove } from '../../lib/planner/data';
-import { refresh } from '../../lib/planner/screen';
-import type { Item, Trip } from '../../lib/types';
+import { refresh, ui } from '../../lib/planner/screen';
+import { elevationOf } from '../../lib/spot';
+import { toast } from '../../lib/toast';
+import type { Item, Place, Trip } from '../../lib/types';
 import { DayMenu } from './DayMenu';
 
 interface Props {
@@ -19,6 +22,32 @@ interface Props {
 export function ItemDetail({ trip: t, day, itemKey, item: x }: Props) {
   const [title, setTitle] = useState(x.title);
   const [bad, setBad] = useState('');
+  const [moving, setMoving] = useState(false);
+
+  async function put(p: Place) {
+    if (p.lat == null) return;
+    const old = { lat: x.lat, lon: x.lon, country: x.country, area: x.area, kind: x.kind, elevation: x.elevation };
+    const was = placed(x);
+    setMoving(false);
+    patch(t, x, {
+      lat: p.lat,
+      lon: p.lon,
+      country: p.country,
+      area: p.area || '',
+      kind: (was || x.kind === 'other') && p.kind !== 'home' ? p.kind || 'other' : x.kind,
+      elevation: p.elevation ?? null,
+    });
+    ui.focus = `place-${itemKey}`;
+    refresh(true);
+    if (was)
+      toast(`${x.title} is now at ${p.city || 'the new place'}`, () => {
+        patch(t, x, old);
+        refresh(true);
+      });
+    if (p.kind !== 'peak' || p.elevation != null || !p.osm) return;
+    const elevation = await elevationOf(p.osm).catch(() => null);
+    if (elevation != null && x.lat === p.lat && x.lon === p.lon) patch(t, x, { elevation });
+  }
 
   function time(field: HTMLInputElement) {
     const v = clock(field.value);
@@ -95,29 +124,33 @@ export function ItemDetail({ trip: t, day, itemKey, item: x }: Props) {
         {flag('with_people', 'With people')}
         {flag('physical', 'Physical')}
       </div>
-      {!placed(x) && (
+      {(!placed(x) || moving) && (
         <div>
           <label htmlFor="put">Where it is</label>
           <PlaceSearch
             id="put"
-            hint="Search to put it on the map"
+            hint={moving ? 'Search for the right place' : 'Search to put it on the map'}
             near={() => around(t, day)}
-            choose={p => {
-              if (p.lat == null) return;
-              patch(t, x, {
-                lat: p.lat,
-                lon: p.lon,
-                country: p.country,
-                area: p.area || '',
-                kind: x.kind === 'other' && p.kind !== 'home' ? p.kind : x.kind,
-              });
-              refresh(true);
-            }}
+            choose={p => void put(p)}
           />
         </div>
       )}
       <div className="row left">
         <MapsButton asked={forItem(x)} />
+        {placed(x) && (
+          <button
+            type="button"
+            className="pill"
+            data-focus={`place-${itemKey}`}
+            aria-expanded={moving}
+            onClick={() => {
+              flushSync(() => setMoving(!moving));
+              if (!moving) document.getElementById('put')?.focus();
+            }}
+          >
+            {moving ? 'Keep the place' : 'Change the place'}
+          </button>
+        )}
         <DayMenu trip={t} itemKey={itemKey} current={day} face="Move to another day" className="pill" />
         <button type="button" className="link danger" onClick={() => remove(t, 'item', x, x.title)}>
           {`Remove ${x.title}`}
