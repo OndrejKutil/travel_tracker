@@ -17,7 +17,8 @@ assert.equal(await next(p), 'Next at 12:30 Sansevero Chapel'); assert.deepEqual(
 await p.waitForSelector('text=Now: Archaeological Museum'); await p.waitForSelector('text=Sunday 18 April, day 2 of 6');
 const link = p.locator('.now .btn'); assert.equal(await link.count(), 1); await link.click(); assert.equal(await p.locator('.maps-panel li a').first().getAttribute('href'), `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('40.8493,14.2549')}`); await p.keyboard.press('Escape');
 const box = await link.boundingBox(); assert(box.y + box.height < 640 && box.width > 300); assert.equal(await p.locator('#stage').isVisible(), false);
-await p.waitForSelector('.now >> text=Room near Via Toledo'); await p.waitForSelector('text=Tomorrow: 09:00 Vesuvius, then 1 more'); ok('next, with the way there, the rest, tonight and tomorrow');
+await p.waitForSelector('.now >> text=Room near Via Toledo'); await p.waitForSelector('text=Tomorrow: 09:00 Vesuvius, then 1 more'); await p.screenshot({ path: 'shots/today-m.png' });
+assert.equal(await p.$eval('.now', x => getComputedStyle(x).backgroundColor), 'rgba(0, 0, 0, 0)', 'Today lies on the page, without a light card that hides its text'); ok('next, with the way there, the rest, tonight and tomorrow');
 
 await p.clock.fastForward('01:21:00'); await p.waitForFunction(() => document.querySelector('.big-next')?.textContent.includes('Spanish Quarter')); assert.deepEqual(await later(p), ['Pizza class']);
 await p.waitForSelector('text=Now: Sansevero Chapel'); ok('moves to the next thing by itself');

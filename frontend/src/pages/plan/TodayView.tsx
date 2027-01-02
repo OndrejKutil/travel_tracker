@@ -163,20 +163,20 @@ export function TodayView({ trip: t, day }: { trip: Trip; day: string }) {
           {current.type === 'transport' && <Ticket ride={current.x} />}
         </section>
       )}
-      <section>
-        {next ? (
-          <>
-            <h2 className="big-next">
-              <span>{next.at ? `Next at ${next.at}` : 'Next'}</span> {entryTitle(next)}
-            </h2>
-            {about(next) && <p className="text">{about(next)}</p>}
-            {next.type === 'transport' && <Ticket ride={next.x} />}
-            <MapsButton asked={asked(next)} className="btn">
-              Directions
-            </MapsButton>
-          </>
-        ) : (
-          empty && (
+      {(next || empty) && (
+        <section>
+          {next ? (
+            <>
+              <h2 className="big-next">
+                <span>{next.at ? `Next at ${next.at}` : 'Next'}</span> {entryTitle(next)}
+              </h2>
+              {about(next) && <p className="text">{about(next)}</p>}
+              {next.type === 'transport' && <Ticket ride={next.x} />}
+              <MapsButton asked={asked(next)} className="btn">
+                Directions
+              </MapsButton>
+            </>
+          ) : (
             <>
               <h2 className="big-next">Nothing planned today</h2>
               <a
@@ -192,9 +192,9 @@ export function TodayView({ trip: t, day }: { trip: Trip; day: string }) {
                 Add something
               </a>
             </>
-          )
-        )}
-      </section>
+          )}
+        </section>
+      )}
       {rest.length > 0 && (
         <section>
           <h2>{next ? 'Later today' : 'Today'}</h2>
