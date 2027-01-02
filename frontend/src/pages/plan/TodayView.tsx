@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Icon } from '../../components/Icon';
 import { MapsButton } from '../../components/MapsPanel';
 import { addDays, dow, today } from '../../lib/format';
-import { beds, daysOf, entries, nags, nights, options, riding, type Entry } from '../../lib/planner/data';
+import { arrival, beds, daysOf, entries, nags, nights, options, riding, type Entry } from '../../lib/planner/data';
 import { forItem, forRide, forStay, type Asked } from '../../lib/maps';
 import { textOf } from '../../lib/planner/diary';
 import { due, keyOf } from '../../lib/planner/lists';
@@ -31,9 +31,6 @@ function useMoment(until: string, day: string) {
     };
   }, [until, day]);
 }
-
-const arrival = (x: Transport) =>
-  x.arrives_at && `arrives ${x.arrives_at}${x.arrives_on! > x.leaves_on ? ' the next day' : ''}`;
 
 const asked = (e: Entry) => (e.type === 'item' ? forItem(e.x) : forRide(e.x));
 const Way = ({ to }: { to: Asked | null }) => <MapsButton asked={to} className="round" children={null} />;

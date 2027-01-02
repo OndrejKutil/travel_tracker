@@ -6,6 +6,7 @@ import { map } from './map';
 import type { PlanForm } from './planner/forms';
 import { regionEver, visitedEver } from './trips';
 import type { Draft, Trip } from './types';
+import { keepForm, keptForm } from './unfinished';
 
 const draftOf = (t: Trip): Draft => ({
   name: t.name,
@@ -44,6 +45,19 @@ export const left = {
   },
 };
 
+/** What was typed before the page closed. Places that were deleted meanwhile are left out, new ones are added. */
+function restored(fresh: Draft): Draft | null {
+  const kept = keptForm(here());
+  if (!kept) return null;
+  const now = new Set(fresh.stops.map(s => s.id));
+  const known = new Set(kept.known);
+  const stops = [
+    ...kept.stops.filter(s => s.id == null || now.has(s.id)),
+    ...fresh.stops.filter(s => !known.has(s.id!)),
+  ];
+  return { ...kept, stops, known: fresh.known, dirty: false, kept: true };
+}
+
 /** Signed-in people may still have one of these in the address. */
 const HOME = ['', 'signin', 'signup', 'reset'];
 
@@ -56,6 +70,7 @@ export function route() {
   else if (name === 'region' && state.trips && (!map.regions().length || regionEver(id))) state.view = { name, id };
   else if (name === 'country' && visitedEver(id)) state.view = { name, id };
   else if (name === 'trip' && trip) state.view = { name, id: trip.id, sub: trip.idea ? undefined : sub, arg };
+  else if (name === 'new-countries' && state.trips) state.view = { name: 'countries' };
   else if (name === 'plan' && trip) state.view = { name: 'trip', id: trip.id };
   else if (name === 'edit' && trip) {
     state.view = { name: 'edit', id: trip.id };
@@ -90,7 +105,8 @@ export function route() {
       id: name === 'places' ? id : undefined,
     };
   }
-  if (state.draft) state.draft = left.take('draft') ?? state.draft;
+  const fresh = state.draft as Draft | null;
+  if (fresh) state.draft = left.take('draft') ?? restored(fresh) ?? fresh;
   state.form = state.draft ?? (state.view.name === 'edit' ? state.form : null);
   if (state.draft && state.dates) {
     [state.draft.start, state.draft.end] = state.dates;
@@ -102,6 +118,7 @@ export function route() {
     state.draft.dirty = true;
     state.waiting = null;
   }
+  if (state.draft?.dirty) keepForm(here(), state.draft);
 }
 
 /** The address that is on screen, to remember where each one was scrolled. */

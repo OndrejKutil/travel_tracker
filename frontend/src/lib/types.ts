@@ -57,6 +57,8 @@ export interface Trip extends TripFields {
 export interface Draft extends TripFields {
   quick?: boolean;
   dirty?: boolean;
+  /** Left from a page that closed before it was saved. */
+  kept?: boolean;
   /** The places it had when the form opened: only those can be removed by saving. */
   known?: number[];
 }

@@ -2,8 +2,8 @@
 import { useEffect } from 'react';
 import { Icon } from '../components/Icon';
 import { gently } from '../lib/dom';
-import { addDays, brief, nice, plural, range, today, uniq } from '../lib/format';
-import { placed } from '../lib/planner/data';
+import { nice, plural, range, today, uniq } from '../lib/format';
+import { arrival, placed } from '../lib/planner/data';
 import {
   ahead,
   askAgain,
@@ -77,15 +77,8 @@ function Top({ trip: t, days }: { trip: SharedTrip; days: Day[] }) {
 function about(e: Entry) {
   if (e.type === 'item') return e.x.area;
   if (e.type === 'bed') return ['Sleep here', e.x.place !== e.x.name && e.x.place].filter(Boolean).join(', ');
-  const { way, number, leaves_on, arrives_on, arrives_at } = e.x;
-  const later = arrives_on && arrives_on > leaves_on;
-  const when = later ? (arrives_on === addDays(leaves_on, 1) ? ' the next day' : ` on ${brief(arrives_on)}`) : '';
-  return [
-    [WAY[way][0], number].filter(Boolean).join(' '),
-    (arrives_at || later) && `arrives${arrives_at ? ` ${arrives_at}` : ''}${when}`,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const { way, number } = e.x;
+  return [[WAY[way][0], number].filter(Boolean).join(' '), arrival(e.x)].filter(Boolean).join(', ');
 }
 
 function Row({ entry: e }: { entry: Entry }) {

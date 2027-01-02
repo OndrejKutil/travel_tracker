@@ -9,6 +9,7 @@ import { left, nav } from './router';
 import { closeCard } from './spot';
 import { state } from './state';
 import { toast } from './toast';
+import { dropForm } from './unfinished';
 
 const tripOf = (address: string) => /^\/trip\/\d+/.exec(address)?.[0];
 const popoverOpen = () => !!document.querySelector(':popover-open');
@@ -42,6 +43,7 @@ export function listen() {
     const draft = state.draft?.dirty ? state.draft : null;
     const form = planner.drop();
     state.draft = null;
+    if (draft) dropForm(from);
     if (draft || form) {
       const leftHere = () => {
         left.keep({ address: from, draft, form });

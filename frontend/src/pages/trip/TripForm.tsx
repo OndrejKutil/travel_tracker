@@ -1,15 +1,18 @@
 import { useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
 import { DateField } from '../../components/DateField';
 import { PlaceSearch } from '../../components/PlaceSearch';
-import { setFull } from '../../lib/app';
+import { here } from '../../lib/address';
+import { render, setFull } from '../../lib/app';
 import { uniq } from '../../lib/format';
 import { addStop, changed } from '../../lib/draft';
 import { drawMap } from '../../lib/mapView';
 import { deleteTrip, saveTrip } from '../../lib/saveTrip';
 import { state } from '../../lib/state';
 import { update } from '../../lib/store';
+import { toast } from '../../lib/toast';
 import { ahead, countryName, newStop, takenDays } from '../../lib/trips';
 import type { Draft } from '../../lib/types';
+import { dropForm } from '../../lib/unfinished';
 import type { Page } from '../types';
 import { CostField, IdeaFields, PeopleField, RatingField } from './FormFields';
 import { StopList } from './StopList';
@@ -67,10 +70,24 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
       setError(wrong);
     }
   }
+  function startOver() {
+    const left = { ...draft, kept: false };
+    dropForm(here());
+    state.draft = null;
+    render();
+    toast('Started over', () => {
+      if (!state.draft || state.view.id !== id) return;
+      state.draft = state.form = left;
+      state.generation++;
+      changed();
+      drawMap(true);
+    });
+  }
   /* With changes, a second press leaves. */
   function cancel(e: MouseEvent) {
     if (saving) return e.preventDefault();
-    if (!draft.dirty || sure) {
+    if (!(draft.dirty || draft.kept) || sure) {
+      dropForm(here());
       state.draft = null;
       return;
     }
@@ -81,6 +98,14 @@ function TripForm({ draft, id }: { draft: Draft; id: number | null }) {
   return (
     <>
       <h1>{heading(draft, id)}</h1>
+      {draft.kept && (
+        <div className="hint row">
+          <span>This is what you wrote before the page closed. It is not saved yet.</span>
+          <button type="button" className="link" disabled={saving} onClick={startOver}>
+            {isNew ? 'Start over' : 'Back to the saved trip'}
+          </button>
+        </div>
+      )}
       {isNew && !draft.quick && (
         <p>
           <a className="link" href={idea ? '/new' : '/new-idea'}>

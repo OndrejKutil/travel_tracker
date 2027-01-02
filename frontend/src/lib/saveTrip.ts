@@ -1,5 +1,5 @@
 /* Saving and deleting the trip in the form. */
-import { go, swap } from './address';
+import { go, here, swap } from './address';
 import { load } from './app';
 import { rpc, SignedOut } from './api';
 import { addDays, plural } from './format';
@@ -7,10 +7,12 @@ import { planner } from './planner/screen';
 import { state } from './state';
 import { toast } from './toast';
 import { scoped, setScope, stored } from './trips';
+import { dropForm } from './unfinished';
 import type { Draft } from './types';
 
 /** `placeholder` is the name it gets when none was typed. Returns what went wrong. */
 export async function saveTrip(draft: Draft, id: number | null, placeholder: string): Promise<string | null> {
+  const address = here();
   if (!draft.idea && !draft.start) {
     // The places say when it was.
     const known = draft.stops
@@ -43,6 +45,7 @@ export async function saveTrip(draft: Draft, id: number | null, placeholder: str
         known: draft.known,
       },
     });
+    dropForm(address);
     const old = state.trips!.find(t => t.id === savedId);
     const { start, end } = draft;
     state.draft = null;
@@ -77,6 +80,7 @@ export async function deleteTrip(draft: Draft, id: number): Promise<string | nul
   } catch (x) {
     return `Not deleted: ${(x as Error).message}`;
   }
+  dropForm(here());
   state.draft = null;
   await load(false);
   swap(draft.idea ? '/ideas' : '/trips');

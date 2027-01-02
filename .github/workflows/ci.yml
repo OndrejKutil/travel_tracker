@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:   # every file in tests/e2e, spread over machines
-        tests: [e2e ui, share legal, lists diary today, maps offline phone, home, nav remove, safe, drag account, ideas dots keyboard, plan-book, plan-desk plan-phone, calendar]
+        tests: [e2e ui, share legal, lists diary today, maps offline phone, home, nav remove, safe, drag account, ideas dots keyboard, plan-book, plan-desk plan-phone, calendar plan-more, find unfinished]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

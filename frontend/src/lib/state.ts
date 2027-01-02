@@ -9,6 +9,7 @@ export type ViewName =
   | 'ideas'
   | 'calendar'
   | 'country'
+  | 'countries'
   | 'region'
   | 'trip'
   | 'edit'

@@ -21,11 +21,12 @@ export async function downloadTrips() {
     links,
     deleted,
   };
-  const file = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
-  const link = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(file),
-    download: `travel-${today()}.json`,
-  });
+  saveFile(new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' }), `travel-${today()}.json`);
+}
+
+/** Hands over a file made in the browser. The iPhone app opens its share sheet with it. */
+export function saveFile(file: Blob, name: string) {
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

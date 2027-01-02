@@ -4,7 +4,7 @@ import { go } from './address';
 import { signedIn } from './api';
 import { addDays, brief, far, km, MONTHS, nice, plural, range, today, uniq } from './format';
 import { native } from './native';
-import { beds, daysOf, entries, exact, missing, nags, placed, planOf, type Entry } from './planner/data';
+import { arrival, beds, daysOf, entries, exact, missing, nags, placed, planOf, type Entry } from './planner/data';
 import { all, setDone } from './planner/lists';
 import { nextTrip, planned } from './next';
 import { state } from './state';
@@ -46,7 +46,7 @@ function row(e: Entry, before: Entry[]) {
       at: x.leaves_at,
       until: x.arrives_on === x.leaves_on ? x.arrives_at : null,
       title: `${x.from_name} to ${x.to_name}`,
-      sub: x.arrives_at ? `Arrives ${x.arrives_at}` : '',
+      sub: arrival(x).replace('arrives', 'Arrives'),
       ride: ride(x),
     };
   }

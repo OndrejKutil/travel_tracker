@@ -18,8 +18,23 @@ export type TransportValues = Omit<Transport, 'id' | 'leaves_on' | 'position'> &
   position?: number;
 };
 export type PlanForm = { t: Trip; dirty: boolean } & (
-  { type: 'stay'; v: StayValues; old: Stay | null } | { type: 'transport'; v: TransportValues; old: Transport | null }
+  | { type: 'stay'; v: StayValues; old: Stay | null }
+  | {
+      type: 'transport';
+      v: TransportValues;
+      old: Transport | null;
+      /** The day it arrives, once somebody picked it. Until then it follows from the times. */
+      own: string | null;
+    }
 );
+
+/** Without a picked day: an earlier time than it leaves means the next day. */
+export const usualArrival = (v: Pick<TransportValues, 'leaves_on' | 'leaves_at' | 'arrives_at'>) =>
+  v.leaves_on && v.arrives_at
+    ? v.leaves_at && v.arrives_at < v.leaves_at
+      ? addDays(v.leaves_on, 1)
+      : v.leaves_on
+    : null;
 
 export function newForm(t: Trip, type: 'stay' | 'transport', arg = ''): PlanForm {
   const p = planOf(t);
@@ -53,7 +68,15 @@ export function newForm(t: Trip, type: 'stay' | 'transport', arg = ''): PlanForm
     return { t, type, v, old, dirty: false };
   }
   const old = p.transport.find(x => x.id === id) || null;
-  if (old) return { t, type, v: { ...old }, old, dirty: false };
+  if (old)
+    return {
+      t,
+      type,
+      v: { ...old },
+      old,
+      own: old.arrives_on === usualArrival(old) ? null : old.arrives_on,
+      dirty: false,
+    };
   const days = daysOf(t);
   const out = p.transport.length === 1 ? p.transport[0] : null; // the second one is usually the way back
   const v: TransportValues = {
@@ -90,7 +113,7 @@ export function newForm(t: Trip, type: 'stay' | 'transport', arg = ''): PlanForm
       to_lon: out.from_lon,
       baggage: out.baggage,
     });
-  return { t, type, v, old, dirty: false };
+  return { t, type, v, old, own: null, dirty: false };
 }
 
 export function formChanged(form: PlanForm) {
@@ -137,6 +160,9 @@ export function check(form: PlanForm): Problem | null {
     if (!v.from_name.trim()) return fail('Where does it leave from?', 'from');
     if (!v.to_name.trim()) return fail('Where does it go?', 'to');
     if (!v.leaves_on) return fail('Pick the day it leaves.');
+    // Over the date line it may arrive the day before.
+    if (form.own && form.own < addDays(v.leaves_on, -1))
+      return fail('It arrives before it leaves. Change one of the days.');
   }
   const v = form.v as unknown as Record<string, unknown>;
   for (const [k, id] of [
@@ -150,12 +176,7 @@ export function check(form: PlanForm): Problem | null {
   if (form.v.link && !/^https?:\/\//i.test(form.v.link)) form.v.link = `https://${form.v.link}`;
   if (/\s/.test(form.v.link)) return fail('That does not look like a link.', 'link');
   if (form.type === 'transport') {
-    const x = form.v;
-    x.arrives_on = x.arrives_at
-      ? x.leaves_at && x.arrives_at < x.leaves_at
-        ? addDays(x.leaves_on!, 1)
-        : x.leaves_on
-      : null;
+    form.v.arrives_on = form.own ?? usualArrival(form.v);
   }
   return null;
 }

@@ -15,6 +15,7 @@ import { state } from './state';
 import { storage } from './storage';
 import { update } from './store';
 import { toast } from './toast';
+import { forgetForms } from './unfinished';
 import { plural } from './format';
 import { yearsOf } from './trips';
 import { calendarTurn } from './best';
@@ -76,8 +77,11 @@ function tell(sent: Sent) {
 }
 
 const popoverOpen = () => !!document.querySelector(':popover-open');
+/** A form filled in again after the page closed, and not touched yet: it is made anew with what the database has. */
+const justRestored = () =>
+  state.draft?.kept && !state.draft.dirty && !document.activeElement?.matches('form input, form textarea');
 /** Whether drawing anew would get in the way of what someone is doing. */
-const inUse = () => !!state.draft || !!state.spot || planner.busy() || popoverOpen();
+const inUse = () => (!!state.draft && !justRestored()) || !!state.spot || planner.busy() || popoverOpen();
 
 /** Draws again with data that came late, unless that would get in the way. */
 export function renderIfIdle() {
@@ -177,6 +181,7 @@ export function signOut(expired = false) {
   forgetLists();
   forgetDiary(expired);
   forgetOutbox(expired);
+  forgetForms(expired);
   planner.forget();
   Object.assign(state, {
     ...{ trips: null, home: null, draft: null, form: null, waiting: null, stale: null, expired },

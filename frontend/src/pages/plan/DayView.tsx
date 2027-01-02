@@ -5,7 +5,18 @@ import { far, km, metres, nice } from '../../lib/format';
 import { textOf } from '../../lib/planner/diary';
 import { thisDay } from '../../lib/planner/today';
 import { map } from '../../lib/map';
-import { beds, entries, move, nags, nights, options, placed, riding, type Entry } from '../../lib/planner/data';
+import {
+  arrival,
+  beds,
+  entries,
+  move,
+  nags,
+  nights,
+  options,
+  placed,
+  riding,
+  type Entry,
+} from '../../lib/planner/data';
 import { href, refresh, ui } from '../../lib/planner/screen';
 import { state } from '../../lib/state';
 import type { MaybePoint, Trip } from '../../lib/types';
@@ -19,8 +30,7 @@ export const entryTitle = (e: Entry) => (e.type === 'item' ? e.x.title : `${e.x.
 function about(e: Entry) {
   if (e.type === 'transport') {
     const x = e.x;
-    const arrival = x.arrives_at && `arrives ${x.arrives_at}${x.arrives_on! > x.leaves_on ? ' the next day' : ''}`;
-    return [WAY[x.way][0], arrival, x.baggage].filter(Boolean).join(', ');
+    return [WAY[x.way][0], arrival(x), x.baggage].filter(Boolean).join(', ');
   }
   const x = e.x;
   const words = [

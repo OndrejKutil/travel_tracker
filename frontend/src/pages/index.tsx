@@ -3,6 +3,7 @@ import { load, render } from '../lib/app';
 import { signedIn } from '../lib/api';
 import { state } from '../lib/state';
 import { calendarPage } from './Calendar';
+import { countriesPage } from './Countries';
 import { connectClaudePage } from './ConnectClaude';
 import { homePage } from './Home';
 import { ideasPage } from './Ideas';
@@ -58,6 +59,7 @@ const VIEWS = {
   calendar: calendarPage,
   country: countryPage,
   region: regionPage,
+  countries: countriesPage,
   trip: () => (state.trips!.some(t => t.id === state.view.id) ? tripPage() : missing()),
   edit: () => (state.form ? editPage(state.form) : homePage()),
   profile: profilePage,

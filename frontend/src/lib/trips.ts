@@ -25,7 +25,12 @@ export const WAYS: Record<Way, string> = {
   bike: 'Bike',
   foot: 'On foot',
 };
+/** The most used ones, on top of the list. The database takes any code. */
 export const CURRENCIES = ['CZK', 'EUR', 'USD', 'GBP', 'PLN', 'HUF', 'CHF', 'JPY'];
+export const MORE_CURRENCIES =
+  'AED ALL AMD ARS AUD AZN BAM BRL CAD CLP CNY COP CRC CUP DKK DOP EGP GEL HKD IDR ILS INR ISK JOD KES KRW KZT LKR MAD MDL MKD MUR MXN MYR NAD NOK NPR NZD OMR PEN PHP QAR RON RSD SAR SEK SGD THB TND TRY TWD TZS UAH UZS VND ZAR'.split(
+    ' ',
+  );
 const STOP_FIELDS = [
   'id',
   'country',

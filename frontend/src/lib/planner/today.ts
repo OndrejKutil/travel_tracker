@@ -18,11 +18,11 @@ const clock = (m: number) => [m / 60, m % 60].map(n => String(Math.floor(n)).pad
 /** Things have no end, so one counts as going on for this long, unless the next one starts. */
 const LASTS = 180;
 const ends = (e: Entry) =>
-  e.type === 'transport' && e.x.arrives_at
-    ? e.x.arrives_on! > e.x.leaves_on
-      ? '24:00'
-      : e.x.arrives_at
-    : clock(Math.min(minutes(e.at!) + LASTS, 1440));
+  e.type === 'transport' && e.x.arrives_on! > e.x.leaves_on
+    ? '24:00'
+    : e.type === 'transport' && e.x.arrives_at
+      ? e.x.arrives_at
+      : clock(Math.min(minutes(e.at!) + LASTS, 1440));
 
 export interface Moment {
   current: Entry | null;
@@ -34,7 +34,9 @@ export interface Moment {
 
 export function momentOf(t: Trip, day: string, at = day === today() ? timeNow() : '23:59'): Moment {
   const list = entries(t, day);
-  const night = planOf(t).transport.find(x => x.leaves_on < day && x.arrives_on === day && (x.arrives_at || '') > at);
+  const night = planOf(t).transport.find(
+    x => x.leaves_on < day && (x.arrives_on! > day || (x.arrives_on === day && (x.arrives_at || '') > at)),
+  );
   const started = list.findLastIndex(e => e.at && e.at <= at);
   const going = list[started];
   const current: Entry | null =
@@ -51,7 +53,7 @@ export function momentOf(t: Trip, day: string, at = day === today() ? timeNow() 
   const plain = !list.some(e => e.at);
   const until = [
     ...list.flatMap(e => (e.at ? [e.at, ends(e)] : [])),
-    ...(night?.arrives_at ? [night.arrives_at] : []),
+    ...(night?.arrives_at && night.arrives_on === day ? [night.arrives_at] : []),
     '24:00',
   ]
     .filter(x => x > at)
