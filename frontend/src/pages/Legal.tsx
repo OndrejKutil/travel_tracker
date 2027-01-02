@@ -18,12 +18,13 @@ export function legal(
   notice: string,
   sections: [title: string, text: ReactNode][],
   other: ReactNode,
+  updated = UPDATED,
 ): Page {
   return {
     top: (
       <div className="legal">
         <h1>{title}</h1>
-        <p className="muted">Last updated: {UPDATED}</p>
+        <p className="muted">Last updated: {updated}</p>
         <p className="notice-box">{notice}</p>
       </div>
     ),
@@ -272,6 +273,7 @@ export const privacyPage = () =>
       ['Contact', <Contact />],
     ],
     <a href="/terms">See also the terms</a>,
+    '2 January 2027',
   );
 
 export const termsPage = () =>
