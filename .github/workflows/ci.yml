@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci && node db.test.mjs
         working-directory: tests
@@ -37,7 +37,7 @@ jobs:
         tests: [e2e ui, share legal, lists diary today, maps offline phone, home, nav remove, safe, drag account, ideas dots keyboard, plan-book, plan-desk plan-phone, calendar plan-more, find unfinished]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
