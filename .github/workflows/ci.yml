@@ -8,7 +8,7 @@ jobs:
   database:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: npm ci && node db.test.mjs
@@ -16,7 +16,7 @@ jobs:
   server:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements.txt pytest pytest-asyncio && pytest -q
@@ -24,7 +24,7 @@ jobs:
   image:   # what Render builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build -t server .
       - run: |
           docker run -d -p 8000:8000 -e SUPABASE_URL=https://ref.supabase.co -e SUPABASE_KEY=k -e API_URL=http://localhost:8000 server
@@ -36,7 +36,7 @@ jobs:
       matrix:   # every file in tests/e2e, spread over machines
         tests: [e2e ui, share legal, lists diary today, maps offline phone, home, nav remove, safe, drag account, ideas dots keyboard, plan-book, plan-desk plan-phone, calendar plan-more, find unfinished]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - uses: actions/setup-python@v6

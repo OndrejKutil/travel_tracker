@@ -23,7 +23,7 @@ jobs:
       XCODEGEN: 2.48.0
       TRY: ${{ github.ref != 'refs/heads/main' }}   # main was tried on its branch
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Start a simulator, which takes minutes
         if: env.TRY == 'true'
         run: |
