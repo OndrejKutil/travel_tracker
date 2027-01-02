@@ -70,7 +70,7 @@ jobs:
           T="$(date '+%Y-%m-%d %H:%M:%S')"; xcrun simctl launch "$DEVICE" $ID; sleep 20
           xcrun simctl io "$DEVICE" screenshot shots/offline.png
           opened "$T" || { echo "::error::The app does not open without a connection."; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && env.TRY == 'true'
         with: { name: pictures, path: shots }
 
@@ -90,7 +90,7 @@ jobs:
           codesign -d --entitlements - "$APP" "$APP/PlugIns/TravelWidget.appex"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"; cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/Travel-$VERSION.ipa" Payload); ls -l "$RUNNER_TEMP"/*.ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: app, path: "${{ runner.temp }}/Travel-${{ env.VERSION }}.ipa", if-no-files-found: error }
 
       - name: Release
